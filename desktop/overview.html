@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desktop Overview — Volo Docs</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #F8FBFD;
+            --surface: #FFFFFF;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --accent: #0EA5E9;
+            --accent-hover: #0284C7;
+            --teal: #14B8A6;
+            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .breadcrumb {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        h1 {
+            font-family: var(--font-serif);
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+        }
+
+        h2 {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 2.5rem 0 1rem;
+            color: var(--text);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        h3 {
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.75rem;
+            color: var(--text);
+        }
+
+        p {
+            margin-bottom: 1rem;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            background: #F1F5F9;
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+            color: #0F172A;
+        }
+
+        pre {
+            background: #1E293B;
+            color: #E2E8F0;
+            padding: 1.25rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        .kw {
+            color: #7DD3FC;
+        }
+
+        .str {
+            color: #86EFAC;
+        }
+
+        .cm {
+            color: #94A3B8;
+        }
+
+        .fn {
+            color: #C4B5FD;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        th,
+        td {
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        th {
+            background: #F1F5F9;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #F8FAFC;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 3rem;
+            padding: 0.6rem 1.2rem;
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .back-link:hover {
+            background: var(--accent-hover);
+        }
+
+        .diagram {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow-x: auto;
+        }
+
+        .layer-box {
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 0.5rem 0;
+            background: #F0F9FF;
+        }
+
+        .layer-box.teal {
+            border-color: var(--teal);
+            background: #F0FDFA;
+        }
+
+        .layer-box.dark {
+            border-color: #475569;
+            background: #F8FAFC;
+        }
+
+        .layer-box-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--accent);
+            margin-bottom: 0.4rem;
+        }
+
+        .layer-box.teal .layer-box-title {
+            color: var(--teal);
+        }
+
+        .layer-box.dark .layer-box-title {
+            color: #475569;
+        }
+
+        .layer-box-content {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin: 0.25rem 0;
+        }
+
+        .flow-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+
+        .flow-box {
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            background: var(--surface);
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            min-width: 100px;
+        }
+
+        .flow-box.accent {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .flow-box.teal {
+            border-color: var(--teal);
+            color: var(--teal);
+        }
+
+        .flow-arrow {
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        ul,
+        ol {
+            margin: 0.5rem 0 1rem 1.5rem;
+        }
+
+        li {
+            margin-bottom: 0.3rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <nav class="breadcrumb">
+            <a href="../index.html">← Docs</a> / Desktop Overview
+        </nav>
+
+        <h1>Volo Desktop</h1>
+
+        <p>Electron desktop app with a Discord/Claude-like chat interface. Lives in system tray, activated via global hotkey. Users can speak commands (same as extension) OR chat with Volo about their search history using a local Gemma model via Ollama.</p>
+
+        <h2>Two Modes</h2>
+
+        <h3>1. Command Mode (same as extension)</h3>
+        <ul>
+            <li>"Hey Volo, open YouTube play lofi" → executes immediately</li>
+            <li>Opens embedded browser or default browser</li>
+            <li>Same parser, same API, same behavior</li>
+        </ul>
+
+        <h3>2. Chat Mode (history queries)</h3>
+        <ul>
+            <li>"What did I listen to yesterday?" → Gemma translates to DB query → formats response</li>
+            <li>"Find that React thing from last week" → fuzzy search on history</li>
+            <li>"What do I usually open in the morning?" → pattern analysis</li>
+            <li>Conversational, but scoped to user's own data</li>
+        </ul>
+
+        <h2>Architecture</h2>
+
+        <div class="diagram">
+            <div class="layer-box">
+                <div class="layer-box-title">Main Process</div>
+                <div class="layer-box-content">Window management • Tray • Global hotkey (Ctrl+Shift+V) • IPC bridge • Ollama manager • Auto-updater</div>
+            </div>
+            <div class="arrow-down">↓ IPC</div>
+            <div class="layer-box dark">
+                <div class="layer-box-title">Preload Scripts</div>
+                <div class="layer-box-content">Safe IPC bridge between main and renderer • contextBridge API exposure</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">Renderer (React)</div>
+                <div class="layer-box-content">Sidebar (nav, account, settings) • Chat view • History view • Settings view • Embedded browser (BrowserView)</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="flow-row">
+                <div class="flow-box accent">Volo API (Go) :8080</div>
+                <div class="flow-box teal">Ollama (local) :11434</div>
+            </div>
+        </div>
+
+        <h3>Process Responsibilities</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Process</th>
+                    <th>Responsibilities</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Main</strong></td>
+                    <td>Window management, tray, global hotkey, Ollama lifecycle, auto-updater, IPC handling</td>
+                </tr>
+                <tr>
+                    <td><strong>Preload</strong></td>
+                    <td>Safe IPC bridge via contextBridge — exposes limited API to renderer</td>
+                </tr>
+                <tr>
+                    <td><strong>Renderer</strong></td>
+                    <td>React UI — chat, history, settings, embedded browser, voice input (Web Speech API)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Ollama Integration</h2>
+
+        <p>The desktop app connects to Ollama running locally for AI chat. Ollama manages the Gemma 2B model lifecycle (download, serve, memory). The API only provides history context — all AI compute happens on the user's machine.</p>
+
+        <h3>How It Works</h3>
+
+        <ol>
+            <li>User sends a chat message (text or voice)</li>
+            <li>Desktop calls <code>POST /api/v1/chat</code> on the Go API</li>
+            <li>API sends message + user's recent history to Ollama with a system prompt</li>
+            <li>Ollama (Gemma 2B) returns a structured query OR direct answer</li>
+            <li>If structured query → execute against Postgres → format results</li>
+            <li>Response returned to desktop chat UI</li>
+        </ol>
+
+        <h3>Ollama System Prompt</h3>
+
+        <pre><code>You are Volo, a voice assistant's history helper. The user will ask
+questions about their browsing and search history. You have access to
+their command history.
+
+Given the user's question and their recent history (provided below),
+answer naturally and concisely. If you need to search their history,
+output a JSON query block like:
+
+{<span class="str">"action"</span>: <span class="str">"open-and-play"</span>, <span class="str">"date_from"</span>: <span class="str">"2026-05-31"</span>, <span class="str">"query_contains"</span>: <span class="str">"lofi"</span>}
+
+Available fields for queries:
+- action: search, navigate, open-and-search, open-and-play, browser-control
+- target: youtube, spotify, github, etc.
+- query_contains: text search on the query field
+- date_from, date_to: ISO date strings
+- limit: max results (default 10)
+
+Recent history (last 24h):
+{INJECTED_HISTORY}</code></pre>
+
+        <h2>Chat with History</h2>
+
+        <h3>Chat API Endpoint</h3>
+
+        <pre><code><span class="cm">// POST /api/v1/chat</span>
+<span class="cm">// Request:</span>
+{
+  <span class="str">"message"</span>: <span class="str">"What did I listen to yesterday?"</span>,
+  <span class="str">"conversation_id"</span>: <span class="str">"uuid"</span>
+}
+
+<span class="cm">// Response:</span>
+{
+  <span class="str">"reply"</span>: <span class="str">"Yesterday you played:\n• lofi beats on YouTube (9:14am)\n• jazz playlist on Spotify (2:30pm)"</span>,
+  <span class="str">"sources"</span>: [
+    { <span class="str">"id"</span>: <span class="str">"cmd-uuid"</span>, <span class="str">"transcript"</span>: <span class="str">"open youtube play lofi beats"</span>, <span class="str">"executed_at"</span>: <span class="str">"..."</span> }
+  ]
+}</code></pre>
+
+        <h3>Database Tables</h3>
+
+        <pre><code><span class="cm">-- Chat conversations</span>
+<span class="kw">CREATE TABLE</span> conversations (
+  id UUID <span class="kw">PRIMARY KEY</span>,
+  user_id UUID <span class="kw">NOT NULL REFERENCES</span> users(id),
+  title TEXT,
+  created_at TIMESTAMPTZ <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>(),
+  updated_at TIMESTAMPTZ <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>()
+);
+
+<span class="cm">-- Chat messages</span>
+<span class="kw">CREATE TABLE</span> messages (
+  id UUID <span class="kw">PRIMARY KEY</span>,
+  conversation_id UUID <span class="kw">NOT NULL REFERENCES</span> conversations(id) <span class="kw">ON DELETE CASCADE</span>,
+  role TEXT <span class="kw">NOT NULL</span>,  <span class="cm">-- 'user' or 'assistant'</span>
+  content TEXT <span class="kw">NOT NULL</span>,
+  metadata JSONB <span class="kw">DEFAULT</span> <span class="str">'{}'</span>,
+  created_at TIMESTAMPTZ <span class="kw">NOT NULL DEFAULT</span> <span class="fn">now</span>()
+);
+
+<span class="kw">CREATE INDEX</span> idx_messages_conversation <span class="kw">ON</span> messages(conversation_id, created_at);</code></pre>
+
+        <h2>Voice Commands</h2>
+
+        <p>Same voice commands as the browser extension, powered by Web Speech API in the renderer process:</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Command</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>"Hey Volo, search [query]"</td>
+                    <td>Google search</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open [site]"</td>
+                    <td>Navigate to site</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open YouTube [query]"</td>
+                    <td>Open YouTube + search</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open YouTube play [query]"</td>
+                    <td>Open YouTube + play first result</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, go back"</td>
+                    <td>Browser back</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, close tab"</td>
+                    <td>Close current tab</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open [app]"</td>
+                    <td>Open desktop app (shell exec)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Installer — Optional AI</h2>
+
+        <p>The NSIS installer has a single checkbox <strong>"Enable Volo AI"</strong> that downloads Ollama + Gemma during install:</p>
+
+        <ul>
+            <li>Volo Desktop is ~80MB. Adding Ollama + model makes it ~2.5GB.</li>
+            <li>Most users want voice commands (small download). AI chat is a power feature.</li>
+            <li>Users who don't check the box get a fully functional app (just no chat).</li>
+            <li>Can always enable later from Settings.</li>
+            <li>No separate Ollama install step — it's bundled inside Volo's directory.</li>
+        </ul>
+
+        <h2>UI Design — Discord Palette + Codex Layout</h2>
+
+        <h3>Color Palette (Discord-inspired dark)</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Token</th>
+                    <th>Value</th>
+                    <th>Usage</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Background</td>
+                    <td><code>#1a1a2e</code></td>
+                    <td>Deep navy — main background</td>
+                </tr>
+                <tr>
+                    <td>Surface</td>
+                    <td><code>#16213e</code></td>
+                    <td>Sidebar, cards</td>
+                </tr>
+                <tr>
+                    <td>Surface-2</td>
+                    <td><code>#0f3460</code></td>
+                    <td>Hover, active states</td>
+                </tr>
+                <tr>
+                    <td>Border</td>
+                    <td><code>#2a2a4a</code></td>
+                    <td>Dividers</td>
+                </tr>
+                <tr>
+                    <td>Text</td>
+                    <td><code>#e4e4f0</code></td>
+                    <td>Primary text</td>
+                </tr>
+                <tr>
+                    <td>Text muted</td>
+                    <td><code>#8888a8</code></td>
+                    <td>Secondary text</td>
+                </tr>
+                <tr>
+                    <td>Accent</td>
+                    <td><code>#0ea5e9</code></td>
+                    <td>Sky blue — brand color</td>
+                </tr>
+                <tr>
+                    <td>Accent-2</td>
+                    <td><code>#14b8a6</code></td>
+                    <td>Teal — secondary</td>
+                </tr>
+                <tr>
+                    <td>Success</td>
+                    <td><code>#34d399</code></td>
+                    <td>Confirmations</td>
+                </tr>
+                <tr>
+                    <td>Warning</td>
+                    <td><code>#fbbf24</code></td>
+                    <td>Alerts</td>
+                </tr>
+                <tr>
+                    <td>Danger</td>
+                    <td><code>#f87171</code></td>
+                    <td>Errors, destructive</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Layout (Claude/Codex style)</h3>
+
+        <p>Clean sidebar with conversations, centered chat area, spacious messages. Not Discord-like (no server icons, no channels, no status). Just a clean chat app.</p>
+
+        <pre><code>┌──────────────────────────────────────────────────────────────┐
+│  ┌──────────┐  ┌──────────────────────────────────────────┐  │
+│  │  [Logo]  │  │  Volo                            ─ □ ✕   │  │
+│  │          │  ├──────────────────────────────────────────┤  │
+│  │  Chat    │  │                                          │  │
+│  │  History │  │  🤖 Hey! Ask me about your history.      │  │
+│  │  Browse  │  │                                          │  │
+│  │          │  │  👤 What did I listen to yesterday?      │  │
+│  │          │  │                                          │  │
+│  │          │  │  🤖 Yesterday you played:                │  │
+│  │          │  │     • lofi beats (YouTube, 9:14am)       │  │
+│  │          │  │     • jazz playlist (Spotify, 2pm)       │  │
+│  │ ──────── │  │                                          │  │
+│  │ Settings │  │  ┌──────────────────────────────┬─────┐  │  │
+│  │ Account  │  │  │  Ask something...            │ 🎤  │  │  │
+│  └──────────┘  │  └──────────────────────────────┴─────┘  │  │
+│                └──────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────┘</code></pre>
+
+        <h2>Features</h2>
+
+        <h3>Sidebar</h3>
+        <ul>
+            <li>Logo + app name</li>
+            <li>Navigation: Chat, History, Browse, Settings</li>
+            <li>Account section at bottom (avatar, name, logout)</li>
+            <li>Collapse/expand on small screens</li>
+        </ul>
+
+        <h3>Chat View</h3>
+        <ul>
+            <li>Message bubbles (user = right/blue, volo = left/dark)</li>
+            <li>Voice input button (big mic icon, pulses when listening)</li>
+            <li>Text input (type or speak)</li>
+            <li>Auto-scroll to latest message</li>
+            <li>Loading indicator when Gemma is thinking</li>
+        </ul>
+
+        <h3>History View</h3>
+        <ul>
+            <li>Searchable list of all past commands</li>
+            <li>Filter by: action type, date range, site</li>
+            <li>Click to re-execute a command</li>
+            <li>Pagination</li>
+        </ul>
+
+        <h3>Browse View</h3>
+        <ul>
+            <li>Embedded Chromium browser (BrowserView)</li>
+            <li>Address bar (read-only, shows current URL)</li>
+            <li>Back/forward buttons</li>
+            <li>Opens when user says "open [site]" in command mode</li>
+        </ul>
+
+        <h3>Settings View</h3>
+        <ul>
+            <li>Microphone mode (Always / Push-to-talk / Off)</li>
+            <li>API connection status</li>
+            <li>Ollama status</li>
+            <li>Account management</li>
+            <li>Logout / Delete account</li>
+        </ul>
+
+        <h2>Tech Stack</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Layer</th>
+                    <th>Choice</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Framework</td>
+                    <td>Electron 30+</td>
+                </tr>
+                <tr>
+                    <td>UI</td>
+                    <td>React 19 + TypeScript</td>
+                </tr>
+                <tr>
+                    <td>Styling</td>
+                    <td>Tailwind CSS</td>
+                </tr>
+                <tr>
+                    <td>State</td>
+                    <td>Zustand</td>
+                </tr>
+                <tr>
+                    <td>Voice</td>
+                    <td>Web Speech API (renderer process)</td>
+                </tr>
+                <tr>
+                    <td>Bundler</td>
+                    <td>Vite (via electron-vite)</td>
+                </tr>
+                <tr>
+                    <td>Packaging</td>
+                    <td>electron-builder</td>
+                </tr>
+                <tr>
+                    <td>LLM</td>
+                    <td>Ollama (Gemma 2B) running locally</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Development</h2>
+
+        <pre><code><span class="cm"># Install dependencies</span>
+npm install
+
+<span class="cm"># Run in development (hot-reload)</span>
+npm run dev
+
+<span class="cm"># Build</span>
+npm run build
+
+<span class="cm"># Package (create Windows installer)</span>
+npm run package:win
+
+<span class="cm"># Run tests</span>
+npm test</code></pre>
+
+        <h2>Implementation Order</h2>
+
+        <ol>
+            <li>Scaffold Electron + React + Vite</li>
+            <li>Main process: window, tray, global hotkey</li>
+            <li>Renderer: sidebar layout, routing between views</li>
+            <li>Chat view: message list, input, voice button</li>
+            <li>Wire to Volo API (same client as extension)</li>
+            <li>Add Ollama to Docker Compose</li>
+            <li>Implement /api/v1/chat endpoint in Go</li>
+            <li>Wire chat view → /api/v1/chat</li>
+            <li>History view (list + search + filters)</li>
+            <li>Browse view (embedded BrowserView)</li>
+            <li>Settings view</li>
+            <li>Packaging + auto-update</li>
+        </ol>
+
+        <a href="../index.html" class="back-link">← Back to docs</a>
+
+    </div>
+</body>
+
+</html>

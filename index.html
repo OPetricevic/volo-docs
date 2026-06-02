@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Volo Docs — Technical Documentation</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #F8FBFD;
+            --surface: #FFFFFF;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --accent: #0EA5E9;
+            --accent-hover: #0284C7;
+            --teal: #14B8A6;
+            --teal-hover: #0D9488;
+            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 10px 25px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.04);
+            --radius: 12px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        /* Nav Pills */
+        .nav-pills {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-pill {
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-decoration: none;
+            color: var(--text-muted);
+            background: var(--bg);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+
+        .nav-pill:hover,
+        .nav-pill.active {
+            color: var(--accent);
+            border-color: var(--accent);
+            background: #F0F9FF;
+        }
+
+        /* Main */
+        .main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2.5rem 2rem;
+        }
+
+        /* Section */
+        .section {
+            margin-bottom: 3rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .section-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .section-number.teal {
+            background: var(--teal);
+        }
+
+        .section-title {
+            font-family: var(--font-serif);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        /* Card Grid */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        /* Card */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            text-decoration: none;
+            color: var(--text);
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            border-color: var(--accent);
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .card-icon.blue {
+            background: #EFF6FF;
+            color: var(--accent);
+        }
+
+        .card-icon.teal {
+            background: #F0FDFA;
+            color: var(--teal);
+        }
+
+        .card-icon.purple {
+            background: #FAF5FF;
+            color: #8B5CF6;
+        }
+
+        .card-icon.amber {
+            background: #FFFBEB;
+            color: #D97706;
+        }
+
+        .card-icon.rose {
+            background: #FFF1F2;
+            color: #E11D48;
+        }
+
+        .card-title {
+            font-family: var(--font-serif);
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .card-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .card-meta {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: auto;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-inner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .main {
+                padding: 1.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-inner">
+            <a href="index.html" class="logo">Volo <span>Docs</span></a>
+            <nav class="nav-pills">
+                <a href="#api" class="nav-pill active">API</a>
+                <a href="#extension" class="nav-pill">Extension</a>
+                <a href="#model" class="nav-pill">Model</a>
+                <a href="#desktop" class="nav-pill">Desktop</a>
+                <a href="#project" class="nav-pill">Project</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main">
+
+        <!-- API Section -->
+        <section class="section" id="api">
+            <div class="section-header">
+                <div class="section-number">1</div>
+                <h2 class="section-title">API (Go Backend)</h2>
+            </div>
+            <div class="card-grid">
+                <a href="api/architecture.html" class="card">
+                    <div class="card-icon blue">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                            <path d="M3 9h18M9 21V9" /></svg>
+                    </div>
+                    <div class="card-title">Architecture</div>
+                    <div class="card-desc">Layered design, error handling, request flow, graceful shutdown, and key design decisions.</div>
+                    <div class="card-meta">api/architecture.html</div>
+                </a>
+                <a href="api/reference.html" class="card">
+                    <div class="card-icon blue">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                            <line x1="16" y1="13" x2="8" y2="13" />
+                            <line x1="16" y1="17" x2="8" y2="17" /></svg>
+                    </div>
+                    <div class="card-title">API Reference</div>
+                    <div class="card-desc">Full endpoint documentation — auth, commands, history, settings, health. Request/response formats.</div>
+                    <div class="card-meta">api/reference.html</div>
+                </a>
+                <a href="api/database.html" class="card">
+                    <div class="card-icon blue">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <ellipse cx="12" cy="5" rx="9" ry="3" />
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+                    </div>
+                    <div class="card-title">Database Schema</div>
+                    <div class="card-desc">PostgreSQL tables, indexes, lookup tables, core tables with UUIDs, and migration strategy.</div>
+                    <div class="card-meta">api/database.html</div>
+                </a>
+                <a href="api/auth.html" class="card">
+                    <div class="card-icon blue">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    </div>
+                    <div class="card-title">Authentication</div>
+                    <div class="card-desc">Progressive auth model — anonymous, Google SSO, email/password. JWT with revocable sessions.</div>
+                    <div class="card-meta">api/auth.html</div>
+                </a>
+                <a href="api/testing.html" class="card">
+                    <div class="card-icon blue">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="16 18 22 12 16 6" />
+                            <polyline points="8 6 2 12 8 18" /></svg>
+                    </div>
+                    <div class="card-title">Testing</div>
+                    <div class="card-desc">Unit tests (46) and integration tests (11) with testcontainers. Coverage breakdown by package.</div>
+                    <div class="card-meta">api/testing.html</div>
+                </a>
+                <a href="api/deployment.html" class="card">
+                    <div class="card-icon blue">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
+                    </div>
+                    <div class="card-title">Deployment</div>
+                    <div class="card-desc">Single VM deployment with Docker Compose, Caddy TLS, Prometheus, Grafana, backups.</div>
+                    <div class="card-meta">api/deployment.html</div>
+                </a>
+                <a href="api/intent-parser.html" class="card">
+                    <div class="card-icon teal">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 16v-4M12 8h.01" /></svg>
+                    </div>
+                    <div class="card-title">Intent Parser</div>
+                    <div class="card-desc">Hybrid rule-based + DistilBERT ONNX parser. Priority matching, site resolution, confidence scoring.</div>
+                    <div class="card-meta">api/intent-parser.html</div>
+                </a>
+                <a href="api/observability.html" class="card">
+                    <div class="card-icon teal">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" /></svg>
+                    </div>
+                    <div class="card-title">Observability</div>
+                    <div class="card-desc">Sentry error tracking, Prometheus metrics, Grafana dashboards, structured logging, input validation.</div>
+                    <div class="card-meta">api/observability.html</div>
+                </a>
+            </div>
+        </section>
+
+        <!-- Extension Section -->
+        <section class="section" id="extension">
+            <div class="section-header">
+                <div class="section-number teal">2</div>
+                <h2 class="section-title">Extension (Chrome)</h2>
+            </div>
+            <div class="card-grid">
+                <a href="extension/overview.html" class="card">
+                    <div class="card-icon teal">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <circle cx="12" cy="12" r="4" />
+                            <line x1="21.17" y1="8" x2="12" y2="8" />
+                            <line x1="3.95" y1="6.06" x2="8.54" y2="14" />
+                            <line x1="10.88" y1="21.94" x2="15.46" y2="14" /></svg>
+                    </div>
+                    <div class="card-title">Extension Overview</div>
+                    <div class="card-desc">Architecture, content script lifecycle, service worker, popup, parser logic, and 41 tests.</div>
+                    <div class="card-meta">extension/overview.html</div>
+                </a>
+            </div>
+        </section>
+
+        <!-- Model Section -->
+        <section class="section" id="model">
+            <div class="section-header">
+                <div class="section-number">3</div>
+                <h2 class="section-title">Model (ML Pipeline)</h2>
+            </div>
+            <div class="card-grid">
+                <a href="model/overview.html" class="card">
+                    <div class="card-icon purple">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                            <path d="M2 17l10 5 10-5" />
+                            <path d="M2 12l10 5 10-5" /></svg>
+                    </div>
+                    <div class="card-title">Model Overview</div>
+                    <div class="card-desc">DistilBERT fine-tuning, SNIPS dataset, training pipeline, ONNX export, and deployment workflow.</div>
+                    <div class="card-meta">model/overview.html</div>
+                </a>
+            </div>
+        </section>
+
+        <!-- Desktop Section -->
+        <section class="section" id="desktop">
+            <div class="section-header">
+                <div class="section-number teal">4</div>
+                <h2 class="section-title">Desktop (Electron)</h2>
+            </div>
+            <div class="card-grid">
+                <a href="desktop/overview.html" class="card">
+                    <div class="card-icon amber">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                            <line x1="8" y1="21" x2="16" y2="21" />
+                            <line x1="12" y1="17" x2="12" y2="21" /></svg>
+                    </div>
+                    <div class="card-title">Desktop Overview</div>
+                    <div class="card-desc">Electron app spec — chat with Ollama/Gemma, voice commands, system tray, Discord-style UI.</div>
+                    <div class="card-meta">desktop/overview.html</div>
+                </a>
+            </div>
+        </section>
+
+        <!-- Project Section -->
+        <section class="section" id="project">
+            <div class="section-header">
+                <div class="section-number">5</div>
+                <h2 class="section-title">Project</h2>
+            </div>
+            <div class="card-grid">
+                <a href="spec.html" class="card">
+                    <div class="card-icon rose">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg>
+                    </div>
+                    <div class="card-title">Project Spec</div>
+                    <div class="card-desc">Full system specification — products, architecture, features, tech stack, deployment, implementation order.</div>
+                    <div class="card-meta">spec.html</div>
+                </a>
+                <a href="decisions.html" class="card">
+                    <div class="card-icon rose">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+                    </div>
+                    <div class="card-title">Architecture Decisions</div>
+                    <div class="card-desc">16 key decisions with rationale — hybrid parser, DistilBERT, Postgres, Redis, JWT sessions, and more.</div>
+                    <div class="card-meta">decisions.html</div>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <p>Volo Documentation — Built for <a href="https://github.com">GitHub Pages</a></p>
+    </footer>
+
+</body>
+
+</html>

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intent Parser — Volo Docs</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #F8FBFD;
+            --surface: #FFFFFF;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --accent: #0EA5E9;
+            --accent-hover: #0284C7;
+            --teal: #14B8A6;
+            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --radius: 12px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .breadcrumb {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        h1 {
+            font-family: var(--font-serif);
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 2.5rem 0 1rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        h3 {
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.75rem;
+        }
+
+        p {
+            margin-bottom: 1rem;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            background: #F1F5F9;
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+        }
+
+        pre {
+            background: #1E293B;
+            color: #E2E8F0;
+            padding: 1.25rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        .kw {
+            color: #7DD3FC;
+        }
+
+        .str {
+            color: #86EFAC;
+        }
+
+        .cm {
+            color: #94A3B8;
+        }
+
+        .fn {
+            color: #C4B5FD;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.85rem;
+        }
+
+        th,
+        td {
+            padding: 0.5rem 0.7rem;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        th {
+            background: #F1F5F9;
+            font-weight: 600;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 3rem;
+            padding: 0.6rem 1.2rem;
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .back-link:hover {
+            background: var(--accent-hover);
+        }
+
+        .diagram {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+
+        .layer-box {
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 0.5rem 0;
+            background: #F0F9FF;
+        }
+
+        .layer-box.teal {
+            border-color: var(--teal);
+            background: #F0FDFA;
+        }
+
+        .layer-box.green {
+            border-color: #34D399;
+            background: #ECFDF5;
+        }
+
+        .layer-box-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--accent);
+            margin-bottom: 0.4rem;
+        }
+
+        .layer-box.teal .layer-box-title {
+            color: var(--teal);
+        }
+
+        .layer-box.green .layer-box-title {
+            color: #059669;
+        }
+
+        .layer-box-content {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin: 0.25rem 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-fast {
+            background: #DCFCE7;
+            color: #166534;
+        }
+
+        .badge-slow {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <nav class="breadcrumb">
+            <a href="../index.html">Volo Docs</a> / <a href="../index.html#api">API</a> / Intent Parser
+        </nav>
+
+        <h1>Intent Parser</h1>
+
+        <p>The intent parser converts raw voice transcripts into structured commands. It uses a <strong>hybrid approach</strong>: a fast rule-based parser handles obvious commands, and a fine-tuned DistilBERT model (ONNX) handles ambiguous or novel inputs.</p>
+
+        <h2>Hybrid Architecture</h2>
+
+        <div class="diagram">
+            <div style="text-align:center;font-size:0.9rem;font-weight:600;margin-bottom:0.75rem;color:var(--text);">"open youtube play lofi hip hop"</div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box">
+                <div class="layer-box-title">Rule-Based Parser <span class="badge badge-fast">~1ms</span></div>
+                <div class="layer-box-content">Regex patterns + keyword matching + fuzzy site resolution<br>confidence = 0.92 ✓ → Execute immediately</div>
+            </div>
+            <div class="arrow-down">↓ <span style="font-size:0.75rem;color:var(--text-muted);">confidence &lt; 0.80</span></div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">DistilBERT (ONNX) <span class="badge badge-slow">~8ms</span></div>
+                <div class="layer-box-content">Fine-tuned intent classifier + slot extraction<br>confidence = 0.88 ✓ → Execute</div>
+            </div>
+        </div>
+
+        <h2>Intent Categories</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Intent</th>
+                    <th>Description</th>
+                    <th>Example</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>search</code></td>
+                    <td>Google search for a query</td>
+                    <td>"search react hooks tutorial"</td>
+                </tr>
+                <tr>
+                    <td><code>navigate</code></td>
+                    <td>Open a known site</td>
+                    <td>"open youtube", "go to github"</td>
+                </tr>
+                <tr>
+                    <td><code>open-and-search</code></td>
+                    <td>Open site + search within it</td>
+                    <td>"open youtube lofi beats"</td>
+                </tr>
+                <tr>
+                    <td><code>open-and-play</code></td>
+                    <td>Open site + search + autoplay</td>
+                    <td>"open youtube play lofi"</td>
+                </tr>
+                <tr>
+                    <td><code>browser-control</code></td>
+                    <td>Tab/navigation control</td>
+                    <td>"go back", "close tab"</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Priority Order</h2>
+
+        <p>The parser tries patterns in this order. First match wins:</p>
+
+        <div class="diagram">
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">1</div>
+                    <div><strong>Browser control</strong> (exact match) — "go back", "close tab", "scroll down"</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">2</div>
+                    <div><strong>Open + play</strong> (regex) — "open youtube play lofi"</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">3</div>
+                    <div><strong>Open + search</strong> (regex) — "open youtube lofi beats"</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="width:28px;height:28px;border-radius:50%;background:var(--teal);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">4</div>
+                    <div><strong>Navigate</strong> (regex) — "open youtube", "go to github"</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="width:28px;height:28px;border-radius:50%;background:var(--teal);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">5</div>
+                    <div><strong>Search</strong> (regex) — "search for react hooks", "find X"</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div style="width:28px;height:28px;border-radius:50%;background:#94A3B8;color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">6</div>
+                    <div><strong>Fallback</strong> — entire text becomes a Google search (confidence 0.6)</div>
+                </div>
+            </div>
+        </div>
+
+        <h2>Site Resolution</h2>
+
+        <p>When the parser encounters a site name, it resolves through three layers:</p>
+
+        <div class="diagram">
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                <div style="font-size:0.9rem;"><strong>Input:</strong> "tube"</div>
+                <div style="padding-left:1rem;font-size:0.85rem;">1. Direct match in SITE_MAP? → "tube" ✗</div>
+                <div style="padding-left:1rem;font-size:0.85rem;">2. Alias match? → "tube" → "youtube" ✓</div>
+                <div style="padding-left:1rem;font-size:0.85rem;">3. Partial/contains match? (fallback)</div>
+                <div style="margin-top:0.75rem;font-size:0.85rem;color:var(--text-muted);">
+                    <strong>Aliases:</strong> tube→youtube, yt→youtube, gh→github, tw→twitter, so→stackoverflow
+                </div>
+            </div>
+        </div>
+
+        <h2>Confidence Scores</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Match type</th>
+                    <th>Confidence</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Browser control (exact)</td>
+                    <td>0.95</td>
+                </tr>
+                <tr>
+                    <td>Open + play (regex + known site)</td>
+                    <td>0.92</td>
+                </tr>
+                <tr>
+                    <td>Navigate (known site)</td>
+                    <td>0.92</td>
+                </tr>
+                <tr>
+                    <td>Open + search (regex + known site)</td>
+                    <td>0.90</td>
+                </tr>
+                <tr>
+                    <td>Search (explicit keyword)</td>
+                    <td>0.90</td>
+                </tr>
+                <tr>
+                    <td>Navigate (raw URL with dot)</td>
+                    <td>0.85</td>
+                </tr>
+                <tr>
+                    <td>Fallback (unknown pattern)</td>
+                    <td>0.60</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>The threshold for falling back to the ML model is <strong>0.80</strong>.</p>
+
+        <h2>DistilBERT Model</h2>
+
+        <div class="diagram">
+            <div class="layer-box green">
+                <div class="layer-box-title">DistilBERT (67M params)</div>
+                <div class="layer-box-content">
+                    Input: [CLS] play some chill music [SEP]<br><br>
+                    <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.5rem;">
+                        <div><strong>Intent Head</strong> (classify) → "open-and-play" (0.88)</div>
+                        <div><strong>Slot Head</strong> (per-token) → query: "chill music"</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Model size (quantized)</td>
+                    <td>~65 MB</td>
+                </tr>
+                <tr>
+                    <td>Inference time (CPU)</td>
+                    <td>~8ms</td>
+                </tr>
+                <tr>
+                    <td>Memory usage</td>
+                    <td>~150 MB</td>
+                </tr>
+                <tr>
+                    <td>Max input length</td>
+                    <td>64 tokens (~50 words)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Hybrid Flow (Go)</h2>
+
+        <pre><code><span class="kw">func</span> (p *HybridParser) <span class="fn">Parse</span>(transcript <span class="kw">string</span>) Result {
+    <span class="cm">// 1. Always try rule-based first (fast path)</span>
+    result := p.ruleBased.<span class="fn">Parse</span>(transcript)
+
+    <span class="cm">// 2. If confident enough, use it</span>
+    <span class="kw">if</span> result.Confidence >= 0.80 {
+        <span class="kw">return</span> result
+    }
+
+    <span class="cm">// 3. Fall back to ML model</span>
+    <span class="kw">if</span> p.model != <span class="kw">nil</span> {
+        mlResult := p.model.<span class="fn">Parse</span>(transcript)
+        <span class="kw">if</span> mlResult.Confidence > result.Confidence {
+            <span class="kw">return</span> mlResult
+        }
+    }
+
+    <span class="cm">// 4. Return whatever we have</span>
+    <span class="kw">return</span> result
+}</code></pre>
+
+        <a href="../index.html" class="back-link">← Back to docs</a>
+
+    </div>
+</body>
+
+</html>

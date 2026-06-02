@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Specification — Volo Docs</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #F8FBFD;
+            --surface: #FFFFFF;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --accent: #0EA5E9;
+            --accent-hover: #0284C7;
+            --teal: #14B8A6;
+            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .breadcrumb {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        h1 {
+            font-family: var(--font-serif);
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+        }
+
+        h2 {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 2.5rem 0 1rem;
+            color: var(--text);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        h3 {
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.75rem;
+            color: var(--text);
+        }
+
+        p {
+            margin-bottom: 1rem;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            background: #F1F5F9;
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+            color: #0F172A;
+        }
+
+        pre {
+            background: #1E293B;
+            color: #E2E8F0;
+            padding: 1.25rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        .kw {
+            color: #7DD3FC;
+        }
+
+        .str {
+            color: #86EFAC;
+        }
+
+        .cm {
+            color: #94A3B8;
+        }
+
+        .fn {
+            color: #C4B5FD;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        th,
+        td {
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        th {
+            background: #F1F5F9;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #F8FAFC;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 3rem;
+            padding: 0.6rem 1.2rem;
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .back-link:hover {
+            background: var(--accent-hover);
+        }
+
+        .diagram {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow-x: auto;
+        }
+
+        .layer-box {
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 0.5rem 0;
+            background: #F0F9FF;
+        }
+
+        .layer-box.teal {
+            border-color: var(--teal);
+            background: #F0FDFA;
+        }
+
+        .layer-box.dark {
+            border-color: #475569;
+            background: #F8FAFC;
+        }
+
+        .layer-box-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--accent);
+            margin-bottom: 0.4rem;
+        }
+
+        .layer-box.teal .layer-box-title {
+            color: var(--teal);
+        }
+
+        .layer-box.dark .layer-box-title {
+            color: #475569;
+        }
+
+        .layer-box-content {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin: 0.25rem 0;
+        }
+
+        .flow-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+
+        .flow-box {
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            background: var(--surface);
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            min-width: 100px;
+        }
+
+        .flow-box.accent {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .flow-box.teal {
+            border-color: var(--teal);
+            color: var(--teal);
+        }
+
+        .flow-arrow {
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        ul,
+        ol {
+            margin: 0.5rem 0 1rem 1.5rem;
+        }
+
+        li {
+            margin-bottom: 0.3rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <nav class="breadcrumb">
+            <a href="index.html">← Docs</a> / Project Specification
+        </nav>
+
+        <h1>Volo — Voice-First Browser Assistant</h1>
+
+        <p>Volo is a voice-activated personal assistant that lives in your browser and on your desktop. You say <strong>"Hey Volo"</strong> and it listens, then executes your command — searching the web, opening apps/sites, navigating within sites, or playing content. It learns your patterns over time using a lightweight AI model to surface your most likely intent faster.</p>
+
+        <h2>Products</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Description</th>
+                    <th>Tech</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Volo Extension</strong></td>
+                    <td>Chromium browser extension (Chrome, Opera, Edge)</td>
+                    <td>React + Manifest V3 + Web Speech API</td>
+                </tr>
+                <tr>
+                    <td><strong>Volo Desktop</strong></td>
+                    <td>Standalone desktop app with embedded browser</td>
+                    <td>Electron + React</td>
+                </tr>
+                <tr>
+                    <td><strong>Volo API</strong></td>
+                    <td>Backend service powering intent parsing + learning</td>
+                    <td>Go</td>
+                </tr>
+                <tr>
+                    <td><strong>Volo Landing</strong></td>
+                    <td>Marketing/download page</td>
+                    <td>React + TypeScript (Vite)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>All clients share the same core voice logic and communicate with the same Go backend.</p>
+
+        <h2>Architecture</h2>
+
+        <div class="diagram">
+            <div style="text-align:center;font-size:0.85rem;color:var(--text-muted);margin-bottom:0.5rem;">User Voice ↓ "Hey Volo, ..."</div>
+            <div class="layer-box">
+                <div class="layer-box-title">Voice Recognition Layer</div>
+                <div class="layer-box-content">Web Speech API / always-listening — Extension (content script) | Desktop (renderer process)</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">Volo API (Go)</div>
+                <div class="layer-box-content">Intent Parser • Search History • Pattern Learning (Frequency Model)</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="flow-row">
+                <div class="flow-box accent">PostgreSQL</div>
+                <div class="flow-box teal">Redis</div>
+            </div>
+        </div>
+
+        <h2>Core Features</h2>
+
+        <h3>1. Wake Word Detection</h3>
+        <ul>
+            <li><strong>Trigger:</strong> "Hey Volo" (always-listening mode)</li>
+            <li><strong>Visual indicator</strong> when Volo is listening (pulsing icon, overlay)</li>
+        </ul>
+
+        <h3>2. Voice Commands</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Command Pattern</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>"Hey Volo, search [query]"</td>
+                    <td>Google search for the query</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, [query]"</td>
+                    <td>Smart search (defaults to Google)</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open [site]"</td>
+                    <td>Navigate to site</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open YouTube [query]"</td>
+                    <td>Open YouTube and search for query</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open YouTube play [query]"</td>
+                    <td>Open YouTube, search, and play first result</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open Spotify [query]"</td>
+                    <td>Open Spotify web and search</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, open [app]"</td>
+                    <td>Open desktop app (desktop only)</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, go back"</td>
+                    <td>Browser back</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, scroll down/up"</td>
+                    <td>Scroll the page</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, close tab"</td>
+                    <td>Close current tab</td>
+                </tr>
+                <tr>
+                    <td>"Hey Volo, new tab"</td>
+                    <td>Open new tab</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>3. Intent Parsing (Backend)</h3>
+
+        <p>The Go backend receives the raw transcript and determines:</p>
+        <ul>
+            <li><strong>Action type:</strong> search, navigate, open-and-search, open-and-play, browser-control</li>
+            <li><strong>Target:</strong> which site/app</li>
+            <li><strong>Query:</strong> the search terms</li>
+            <li><strong>Confidence score:</strong> how sure the model is</li>
+        </ul>
+
+        <pre><code><span class="cm">// Example</span>
+Input: <span class="str">"open youtube play lofi hip hop"</span>
+→ { action: <span class="str">"open-and-play"</span>, target: <span class="str">"youtube"</span>, query: <span class="str">"lofi hip hop"</span>, confidence: 0.95 }</code></pre>
+
+        <h3>4. Pattern Learning (AI Layer)</h3>
+
+        <p>A lightweight model that improves over time:</p>
+        <ul>
+            <li><strong>Frequency tracking:</strong> Most searched terms, most visited sites</li>
+            <li><strong>Time-of-day patterns:</strong> "In the morning, user usually opens Gmail first"</li>
+            <li><strong>Autocomplete suggestions:</strong> After "Hey Volo", suggest likely commands based on history</li>
+            <li><strong>Fuzzy matching:</strong> If user says "open tube" → likely means YouTube</li>
+            <li><strong>Personalized ranking:</strong> If user searches "react hooks" 10x, rank it higher</li>
+        </ul>
+
+        <p>Implementation: Weighted frequency model stored per-user in the database. Not a neural network — more like a smart trie + recency-weighted counters.</p>
+
+        <h3>5. Desktop App (Electron)</h3>
+        <ul>
+            <li>Lives in system tray (like Discord)</li>
+            <li>Always running in background</li>
+            <li>Has its own embedded Chromium browser (BrowserView)</li>
+            <li>Global hotkey to activate (Ctrl+Shift+V)</li>
+            <li>Shows a small overlay when processing voice</li>
+            <li>Can launch desktop apps (via shell commands)</li>
+        </ul>
+
+        <h3>6. Browser Extension</h3>
+        <ul>
+            <li>Manifest V3 (service worker + content scripts)</li>
+            <li>Content script injects the voice listener on every page</li>
+            <li>Popup shows status, recent commands, settings</li>
+            <li>Badge icon changes color when listening (green = active, gray = off)</li>
+            <li>Works on Chrome, Opera, Edge (all Chromium-based)</li>
+        </ul>
+
+        <h2>Microphone Permissions</h2>
+
+        <p>On first install, users choose one of three modes:</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Mode</th>
+                    <th>Behavior</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Always</strong></td>
+                    <td>Continuously listens for wake word. Service worker keeps speech recognition active.</td>
+                </tr>
+                <tr>
+                    <td><strong>Once</strong></td>
+                    <td>Listens only when manually activated (click/hotkey).</td>
+                </tr>
+                <tr>
+                    <td><strong>Off</strong></td>
+                    <td>Disabled entirely. No mic access. Can still use text input.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>User can change this anytime in settings.</p>
+
+        <h2>Tech Stack</h2>
+
+        <h3>Volo Extension</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Layer</th>
+                    <th>Choice</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>UI</td>
+                    <td>React 18+ with TypeScript</td>
+                </tr>
+                <tr>
+                    <td>Bundler</td>
+                    <td>Vite</td>
+                </tr>
+                <tr>
+                    <td>Voice</td>
+                    <td>Web Speech API (SpeechRecognition)</td>
+                </tr>
+                <tr>
+                    <td>State</td>
+                    <td>Zustand</td>
+                </tr>
+                <tr>
+                    <td>Styling</td>
+                    <td>Tailwind CSS</td>
+                </tr>
+                <tr>
+                    <td>Manifest</td>
+                    <td>V3 (service worker, content scripts)</td>
+                </tr>
+                <tr>
+                    <td>Storage</td>
+                    <td>chrome.storage.local</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Volo Desktop</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Layer</th>
+                    <th>Choice</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Framework</td>
+                    <td>Electron</td>
+                </tr>
+                <tr>
+                    <td>UI</td>
+                    <td>React 18+ with TypeScript</td>
+                </tr>
+                <tr>
+                    <td>Voice</td>
+                    <td>Web Speech API (in renderer)</td>
+                </tr>
+                <tr>
+                    <td>Browser</td>
+                    <td>Electron BrowserView / WebContentsView</td>
+                </tr>
+                <tr>
+                    <td>Hotkey</td>
+                    <td>Electron globalShortcut</td>
+                </tr>
+                <tr>
+                    <td>Auto-update</td>
+                    <td>electron-updater</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Volo API (Go)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Layer</th>
+                    <th>Choice</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Language</td>
+                    <td>Go 1.22+</td>
+                </tr>
+                <tr>
+                    <td>Framework</td>
+                    <td>Chi router</td>
+                </tr>
+                <tr>
+                    <td>Database</td>
+                    <td>PostgreSQL</td>
+                </tr>
+                <tr>
+                    <td>Cache</td>
+                    <td>Redis</td>
+                </tr>
+                <tr>
+                    <td>Auth</td>
+                    <td>JWT with session table</td>
+                </tr>
+                <tr>
+                    <td>Intent parsing</td>
+                    <td>Rule-based (fast) + DistilBERT ONNX (fallback)</td>
+                </tr>
+                <tr>
+                    <td>ML Runtime</td>
+                    <td>ONNX Runtime (via onnxruntime-go)</td>
+                </tr>
+                <tr>
+                    <td>API style</td>
+                    <td>REST (JSON)</td>
+                </tr>
+                <tr>
+                    <td>Deployment</td>
+                    <td>Docker / single binary → VM</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Volo Model (Python — training only)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Layer</th>
+                    <th>Choice</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Base model</td>
+                    <td>DistilBERT (67M params)</td>
+                </tr>
+                <tr>
+                    <td>Framework</td>
+                    <td>HuggingFace Transformers + PyTorch</td>
+                </tr>
+                <tr>
+                    <td>Task</td>
+                    <td>Sequence classification (intent)</td>
+                </tr>
+                <tr>
+                    <td>Export</td>
+                    <td>ONNX format (portable, runs in Go)</td>
+                </tr>
+                <tr>
+                    <td>Dataset</td>
+                    <td>SNIPS + custom ~1650 labeled commands</td>
+                </tr>
+                <tr>
+                    <td>Training</td>
+                    <td>CPU-friendly, ~10 min on any machine</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>AI / Intent Classification Pipeline</h2>
+
+        <h3>Hybrid Architecture: Rule-Based + Fine-Tuned Model</h3>
+
+        <div class="diagram">
+            <div style="text-align:center;font-size:0.85rem;color:var(--text-muted);margin-bottom:0.5rem;">Transcript: "open youtube play lofi hip hop"</div>
+            <div class="layer-box">
+                <div class="layer-box-title">Rule-Based Parser — Fast Path (~1ms)</div>
+                <div class="layer-box-content">Pattern matching on keywords: open, search, play, go, close, new... → confidence = 0.92 ✓</div>
+            </div>
+            <div class="arrow-down">↓ if confidence &lt; 0.80</div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">DistilBERT (ONNX) — Fallback (~8ms)</div>
+                <div class="layer-box-content">Fine-tuned classifier • Handles ambiguous/novel commands</div>
+            </div>
+        </div>
+
+        <h3>Why DistilBERT?</h3>
+        <ul>
+            <li><strong>67M parameters</strong> — tiny, runs on CPU in milliseconds</li>
+            <li><strong>No GPU required</strong> — deploys on any VM or server</li>
+            <li><strong>ONNX export</strong> — portable binary, loads directly in Go</li>
+            <li><strong>Fine-tunable</strong> — train on your own dataset in minutes</li>
+            <li><strong>Proven</strong> — well-documented, battle-tested architecture</li>
+        </ul>
+
+        <h3>Training Pipeline</h3>
+
+        <div class="diagram">
+            <div class="layer-box">
+                <div class="layer-box-title">1. Create Dataset</div>
+                <div class="layer-box-content">~1650 labeled commands (JSON) • Mix of simple + ambiguous examples • Include user variations</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">2. Fine-Tune (Python + HuggingFace)</div>
+                <div class="layer-box-content">Load pretrained distilbert-base-uncased • Add classification head • Train ~8 epochs • ~10 min on CPU</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box">
+                <div class="layer-box-title">3. Export to ONNX</div>
+                <div class="layer-box-content">ONNX export via optimum • Dynamic quantization (INT8) • ~250MB → ~65MB</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">4. Load in Go Backend</div>
+                <div class="layer-box-content">onnxruntime-go loads model.onnx at startup • Tokenize → inference → labels • ~8ms per inference</div>
+            </div>
+        </div>
+
+        <h2>API Endpoints</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Method</th>
+                    <th>Endpoint</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>POST</code></td>
+                    <td><code>/api/v1/command</code></td>
+                    <td>Process a voice command</td>
+                </tr>
+                <tr>
+                    <td><code>GET</code></td>
+                    <td><code>/api/v1/suggestions</code></td>
+                    <td>Get autocomplete suggestions based on history</td>
+                </tr>
+                <tr>
+                    <td><code>GET</code></td>
+                    <td><code>/api/v1/history</code></td>
+                    <td>Get recent command history</td>
+                </tr>
+                <tr>
+                    <td><code>DELETE</code></td>
+                    <td><code>/api/v1/history</code></td>
+                    <td>Clear history</td>
+                </tr>
+                <tr>
+                    <td><code>POST</code></td>
+                    <td><code>/api/v1/auth/register</code></td>
+                    <td>Register device/user</td>
+                </tr>
+                <tr>
+                    <td><code>POST</code></td>
+                    <td><code>/api/v1/auth/token</code></td>
+                    <td>Get auth token</td>
+                </tr>
+                <tr>
+                    <td><code>GET</code></td>
+                    <td><code>/api/v1/settings</code></td>
+                    <td>Get user settings</td>
+                </tr>
+                <tr>
+                    <td><code>PUT</code></td>
+                    <td><code>/api/v1/settings</code></td>
+                    <td>Update settings</td>
+                </tr>
+                <tr>
+                    <td><code>GET</code></td>
+                    <td><code>/api/v1/health</code></td>
+                    <td>Health check</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Command Request/Response</h3>
+
+        <pre><code><span class="cm">// POST /api/v1/command</span>
+<span class="cm">// Request:</span>
+{
+  <span class="str">"transcript"</span>: <span class="str">"open youtube play lofi hip hop"</span>,
+  <span class="str">"context"</span>: {
+    <span class="str">"current_url"</span>: <span class="str">"https://google.com"</span>,
+    <span class="str">"timestamp"</span>: <span class="str">"2026-06-01T08:35:00Z"</span>
+  }
+}
+
+<span class="cm">// Response:</span>
+{
+  <span class="str">"action"</span>: <span class="str">"open-and-play"</span>,
+  <span class="str">"target"</span>: <span class="str">"youtube.com"</span>,
+  <span class="str">"query"</span>: <span class="str">"lofi hip hop"</span>,
+  <span class="str">"confidence"</span>: 0.95,
+  <span class="str">"suggestions"</span>: [<span class="str">"lofi hip hop radio"</span>, <span class="str">"lofi hip hop beats"</span>],
+  <span class="str">"execute"</span>: {
+    <span class="str">"url"</span>: <span class="str">"https://www.youtube.com/results?search_query=lofi+hip+hop"</span>,
+    <span class="str">"auto_play"</span>: <span class="kw">true</span>
+  }
+}</code></pre>
+
+        <h2>Database Schema</h2>
+
+        <pre><code><span class="cm">-- Users / devices</span>
+<span class="kw">CREATE TABLE</span> users (
+  id UUID <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">gen_random_uuid</span>(),
+  created_at TIMESTAMPTZ <span class="kw">DEFAULT</span> <span class="fn">now</span>(),
+  device_name TEXT,
+  settings JSONB <span class="kw">DEFAULT</span> <span class="str">'{}'</span>
+);
+
+<span class="cm">-- Command history</span>
+<span class="kw">CREATE TABLE</span> commands (
+  id UUID <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">gen_random_uuid</span>(),
+  user_id UUID <span class="kw">REFERENCES</span> users(id),
+  transcript TEXT <span class="kw">NOT NULL</span>,
+  parsed_action TEXT <span class="kw">NOT NULL</span>,
+  parsed_target TEXT,
+  parsed_query TEXT,
+  confidence REAL,
+  executed_at TIMESTAMPTZ <span class="kw">DEFAULT</span> <span class="fn">now</span>()
+);
+
+<span class="kw">CREATE INDEX</span> idx_commands_user_time <span class="kw">ON</span> commands(user_id, executed_at <span class="kw">DESC</span>);
+
+<span class="cm">-- Pattern learning (frequency model)</span>
+<span class="kw">CREATE TABLE</span> patterns (
+  id UUID <span class="kw">PRIMARY KEY DEFAULT</span> <span class="fn">gen_random_uuid</span>(),
+  user_id UUID <span class="kw">REFERENCES</span> users(id),
+  pattern_type TEXT <span class="kw">NOT NULL</span>,  <span class="cm">-- 'search', 'site', 'command'</span>
+  value TEXT <span class="kw">NOT NULL</span>,
+  frequency INTEGER <span class="kw">DEFAULT</span> 1,
+  last_used TIMESTAMPTZ <span class="kw">DEFAULT</span> <span class="fn">now</span>(),
+  hour_weights JSONB <span class="kw">DEFAULT</span> <span class="str">'{}'</span>,  <span class="cm">-- { "8": 5, "9": 3 }</span>
+  <span class="kw">UNIQUE</span>(user_id, pattern_type, value)
+);
+
+<span class="kw">CREATE INDEX</span> idx_patterns_user_freq <span class="kw">ON</span> patterns(user_id, frequency <span class="kw">DESC</span>);</code></pre>
+
+        <h2>Implementation Phases</h2>
+
+        <h3>Phase 1 — Core Voice Loop (Extension)</h3>
+        <ol>
+            <li>Scaffold extension with Vite + React + Manifest V3</li>
+            <li>Implement Web Speech API listener in content script</li>
+            <li>Wake word detection ("Hey Volo")</li>
+            <li>Basic command parsing (client-side, no backend yet)</li>
+            <li>Execute simple commands: search Google, open URL</li>
+            <li>Popup UI: status indicator, mic toggle</li>
+        </ol>
+
+        <h3>Phase 2 — Go Backend</h3>
+        <ol start="7">
+            <li>Scaffold Go API with Chi router</li>
+            <li>Implement <code>/api/v1/command</code> endpoint with rule-based intent parser</li>
+            <li>Database setup (PostgreSQL)</li>
+            <li>Command history storage</li>
+            <li>Connect extension to backend API</li>
+        </ol>
+
+        <h3>Phase 3 — ML Model + Pattern Learning</h3>
+        <ol start="12">
+            <li>Create training dataset (~1650 labeled commands)</li>
+            <li>Fine-tune DistilBERT on intent classification</li>
+            <li>Export to ONNX, integrate into Go backend via onnxruntime-go</li>
+            <li>Implement frequency model for personalization</li>
+            <li>Suggestions endpoint based on history + time-of-day</li>
+            <li>Fuzzy matching for site names</li>
+        </ol>
+
+        <h3>Phase 4 — Desktop App</h3>
+        <ol start="18">
+            <li>Scaffold Electron app with React renderer</li>
+            <li>System tray + global hotkey</li>
+            <li>Embedded BrowserView for web navigation</li>
+            <li>Share voice logic with extension</li>
+            <li>Desktop app launching (shell exec)</li>
+        </ol>
+
+        <h3>Phase 5 — Landing Page</h3>
+        <ol start="23">
+            <li>Scaffold React + Vite site</li>
+            <li>Hero section with demo/video placeholder</li>
+            <li>Features breakdown</li>
+            <li>Download links (extension store + desktop installer)</li>
+            <li>Deploy to static hosting</li>
+        </ol>
+
+        <h3>Phase 6 — Deployment + Polish</h3>
+        <ol start="28">
+            <li>Dockerize Go backend + ONNX model</li>
+            <li>Deploy to VM (docker-compose + Caddy for TLS)</li>
+            <li>Visual feedback (listening animation, command confirmation)</li>
+            <li>Error handling and retry logic</li>
+            <li>Settings sync across devices</li>
+            <li>Onboarding flow (mic permission, tutorial)</li>
+            <li>Cross-browser testing (Chrome, Opera, Edge)</li>
+        </ol>
+
+        <a href="index.html" class="back-link">← Back to docs</a>
+
+    </div>
+</body>
+
+</html>

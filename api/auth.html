@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication — Volo Docs</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #F8FBFD;
+            --surface: #FFFFFF;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --accent: #0EA5E9;
+            --accent-hover: #0284C7;
+            --teal: #14B8A6;
+            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --radius: 12px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .breadcrumb {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        h1 {
+            font-family: var(--font-serif);
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 2.5rem 0 1rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        h3 {
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.75rem;
+        }
+
+        p {
+            margin-bottom: 1rem;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            background: #F1F5F9;
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+        }
+
+        pre {
+            background: #1E293B;
+            color: #E2E8F0;
+            padding: 1.25rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        .kw {
+            color: #7DD3FC;
+        }
+
+        .str {
+            color: #86EFAC;
+        }
+
+        .cm {
+            color: #94A3B8;
+        }
+
+        .fn {
+            color: #C4B5FD;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        th,
+        td {
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        th {
+            background: #F1F5F9;
+            font-weight: 600;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 3rem;
+            padding: 0.6rem 1.2rem;
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .back-link:hover {
+            background: var(--accent-hover);
+        }
+
+        .diagram {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+
+        .flow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin: 0.5rem 0;
+        }
+
+        .flow-step-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .flow-step-num.teal {
+            background: var(--teal);
+        }
+
+        .flow-step-text {
+            font-size: 0.9rem;
+        }
+
+        .layer-box {
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 0.5rem 0;
+            background: #F0F9FF;
+        }
+
+        .layer-box.teal {
+            border-color: var(--teal);
+            background: #F0FDFA;
+        }
+
+        .layer-box-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--accent);
+            margin-bottom: 0.4rem;
+        }
+
+        .layer-box.teal .layer-box-title {
+            color: var(--teal);
+        }
+
+        .layer-box-content {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin: 0.25rem 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <nav class="breadcrumb">
+            <a href="../index.html">Volo Docs</a> / <a href="../index.html#api">API</a> / Authentication
+        </nav>
+
+        <h1>Authentication</h1>
+
+        <p>Volo uses a <strong>progressive auth model</strong>:</p>
+        <ol style="margin:0.5rem 0 1.5rem 1.5rem;">
+            <li><strong>Anonymous</strong> — Zero friction on install. Device gets a JWT immediately.</li>
+            <li><strong>Account upgrade</strong> — User can optionally add email+password or Google SSO.</li>
+            <li><strong>Multi-device</strong> — Account links multiple devices. History syncs.</li>
+        </ol>
+
+        <h2>Flows</h2>
+
+        <h3>1. Fresh Install (Anonymous)</h3>
+
+        <div class="diagram">
+            <div class="flow-step">
+                <div class="flow-step-num">1</div>
+                <div class="flow-step-text">Extension installs → generates random <code>device_id</code> locally</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">2</div>
+                <div class="flow-step-text"><code>POST /auth/device { device_id, device_name, platform }</code></div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">3</div>
+                <div class="flow-step-text">Backend creates: user (no email) + device + session</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">4</div>
+                <div class="flow-step-text">Returns JWT → Extension stores in <code>chrome.storage.local</code></div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num teal">✓</div>
+                <div class="flow-step-text"><strong>Ready to use immediately.</strong> No signup wall. No email. No friction.</div>
+            </div>
+        </div>
+
+        <h3>2. Google SSO (Upgrade or Login)</h3>
+
+        <div class="diagram">
+            <div class="flow-step">
+                <div class="flow-step-num">1</div>
+                <div class="flow-step-text">User clicks "Sign in with Google" in settings</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">2</div>
+                <div class="flow-step-text">Extension opens Google OAuth consent screen</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">3</div>
+                <div class="flow-step-text">User grants access → gets authorization code</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">4</div>
+                <div class="flow-step-text"><code>POST /auth/google { code, device_id }</code></div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">5</div>
+                <div class="flow-step-text">Backend exchanges code for Google token → gets email + sub ID</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num teal">✓</div>
+                <div class="flow-step-text">If existing user → link device. If new → create user. If upgrading → update email.</div>
+            </div>
+        </div>
+
+        <h3>3. Email + Password</h3>
+
+        <div class="diagram">
+            <div class="flow-step">
+                <div class="flow-step-num">1</div>
+                <div class="flow-step-text"><code>POST /auth/register { email, password, device_id }</code></div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">2</div>
+                <div class="flow-step-text">If authenticated (upgrading): update user email, create credential</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num">3</div>
+                <div class="flow-step-text">If new user: create user + credential + device</div>
+            </div>
+            <div class="flow-step">
+                <div class="flow-step-num teal">✓</div>
+                <div class="flow-step-text">Return JWT</div>
+            </div>
+        </div>
+
+        <h2>Token Validation Flow</h2>
+
+        <div class="diagram">
+            <div class="layer-box">
+                <div class="layer-box-title">Request arrives with Authorization: Bearer &lt;token&gt;</div>
+                <div class="layer-box-content">Parse JWT, verify signature + expiry</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">Compute SHA256(token) → token_hash</div>
+                <div class="layer-box-content">Check Redis: "session:&lt;hash&gt;" → user_id?</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+                <div class="layer-box" style="flex:1;min-width:200px;border-color:#34D399;">
+                    <div class="layer-box-title" style="color:#059669;">HIT (fast path)</div>
+                    <div class="layer-box-content">Return user_id from Redis cache</div>
+                </div>
+                <div class="layer-box" style="flex:1;min-width:200px;border-color:#F87171;">
+                    <div class="layer-box-title" style="color:#DC2626;">MISS</div>
+                    <div class="layer-box-content">Query sessions table → if found, cache in Redis → if not found, return 401</div>
+                </div>
+            </div>
+        </div>
+
+        <h2>JWT Structure</h2>
+
+        <pre><code>{
+  <span class="str">"sub"</span>: <span class="str">"user-uuid"</span>,
+  <span class="str">"iat"</span>: 1717228500,
+  <span class="str">"exp"</span>: 1719820500
+}</code></pre>
+
+        <p>Signed with HMAC-SHA256. 30-day expiry. Token hash (SHA256) stored in <code>sessions</code> table for revocation.</p>
+
+        <h2>Security Considerations</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Concern</th>
+                    <th>Mitigation</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Password storage</td>
+                    <td>bcrypt with default cost (10 rounds)</td>
+                </tr>
+                <tr>
+                    <td>Passwords in users table</td>
+                    <td>Never. Separate <code>credentials</code> table.</td>
+                </tr>
+                <tr>
+                    <td>Token theft</td>
+                    <td>Sessions are revocable. Logout invalidates immediately.</td>
+                </tr>
+                <tr>
+                    <td>Brute force</td>
+                    <td>Rate limiting (60 req/min per user via Redis)</td>
+                </tr>
+                <tr>
+                    <td>CORS</td>
+                    <td>Whitelist specific origins in production</td>
+                </tr>
+                <tr>
+                    <td>Session fixation</td>
+                    <td>New session created on every login</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <a href="../index.html" class="back-link">← Back to docs</a>
+
+    </div>
+</body>
+
+</html>

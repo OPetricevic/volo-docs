@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Overview — Volo Docs</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #F8FBFD;
+            --surface: #FFFFFF;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text-muted: #64748B;
+            --accent: #0EA5E9;
+            --accent-hover: #0284C7;
+            --teal: #14B8A6;
+            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        .breadcrumb {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .breadcrumb a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        h1 {
+            font-family: var(--font-serif);
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+        }
+
+        h2 {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 2.5rem 0 1rem;
+            color: var(--text);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0.5rem;
+        }
+
+        h3 {
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.75rem;
+            color: var(--text);
+        }
+
+        p {
+            margin-bottom: 1rem;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            background: #F1F5F9;
+            padding: 0.15em 0.4em;
+            border-radius: 4px;
+            color: #0F172A;
+        }
+
+        pre {
+            background: #1E293B;
+            color: #E2E8F0;
+            padding: 1.25rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        .kw {
+            color: #7DD3FC;
+        }
+
+        .str {
+            color: #86EFAC;
+        }
+
+        .cm {
+            color: #94A3B8;
+        }
+
+        .fn {
+            color: #C4B5FD;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        th,
+        td {
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        th {
+            background: #F1F5F9;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #F8FAFC;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 3rem;
+            padding: 0.6rem 1.2rem;
+            background: var(--accent);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .back-link:hover {
+            background: var(--accent-hover);
+        }
+
+        .diagram {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow-x: auto;
+        }
+
+        .layer-box {
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 0.5rem 0;
+            background: #F0F9FF;
+        }
+
+        .layer-box.teal {
+            border-color: var(--teal);
+            background: #F0FDFA;
+        }
+
+        .layer-box.dark {
+            border-color: #475569;
+            background: #F8FAFC;
+        }
+
+        .layer-box-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--accent);
+            margin-bottom: 0.4rem;
+        }
+
+        .layer-box.teal .layer-box-title {
+            color: var(--teal);
+        }
+
+        .layer-box.dark .layer-box-title {
+            color: #475569;
+        }
+
+        .layer-box-content {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .arrow-down {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin: 0.25rem 0;
+        }
+
+        .flow-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+
+        .flow-box {
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            background: var(--surface);
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            min-width: 100px;
+        }
+
+        .flow-box.accent {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .flow-box.teal {
+            border-color: var(--teal);
+            color: var(--teal);
+        }
+
+        .flow-arrow {
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        ul,
+        ol {
+            margin: 0.5rem 0 1rem 1.5rem;
+        }
+
+        li {
+            margin-bottom: 0.3rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <nav class="breadcrumb">
+            <a href="../index.html">← Docs</a> / Model Overview
+        </nav>
+
+        <h1>Volo Model — Intent Classifier</h1>
+
+        <p>ML training pipeline for the Volo intent classifier. Fine-tunes DistilBERT for voice command classification and exports to ONNX for the Go backend.</p>
+
+        <h2>What Is It?</h2>
+
+        <p>Volo Model is the machine learning component of the Volo voice assistant. It takes a voice command transcript (e.g., "open youtube play lofi") and classifies it into one of 5 intent categories. The model runs as an ONNX binary inside the Go API, providing ~8ms inference on CPU.</p>
+
+        <p>The model acts as a <strong>fallback</strong> in the hybrid intent parser. The rule-based parser handles ~80% of commands in ~1ms. When confidence drops below 0.80, the DistilBERT model fires to handle ambiguous or novel inputs.</p>
+
+        <h2>Model Details</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Property</th>
+                    <th>Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Base model</td>
+                    <td>distilbert-base-uncased (67M params)</td>
+                </tr>
+                <tr>
+                    <td>Architecture</td>
+                    <td>6 layers, 12 heads, 768 hidden</td>
+                </tr>
+                <tr>
+                    <td>Pre-trained on</td>
+                    <td>English Wikipedia + BookCorpus</td>
+                </tr>
+                <tr>
+                    <td>Task</td>
+                    <td>Sequence classification (5 intents)</td>
+                </tr>
+                <tr>
+                    <td>Max input length</td>
+                    <td>64 tokens</td>
+                </tr>
+                <tr>
+                    <td>Training time</td>
+                    <td>~10 min (CPU) / ~2 min (GPU)</td>
+                </tr>
+                <tr>
+                    <td>ONNX size (quantized)</td>
+                    <td>~65 MB</td>
+                </tr>
+                <tr>
+                    <td>Inference time</td>
+                    <td>~8ms (CPU)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Intent Labels</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Label</th>
+                    <th>Description</th>
+                    <th>Example</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>search</code></td>
+                    <td>Web search</td>
+                    <td>"search react hooks"</td>
+                </tr>
+                <tr>
+                    <td><code>navigate</code></td>
+                    <td>Open a site</td>
+                    <td>"open youtube"</td>
+                </tr>
+                <tr>
+                    <td><code>open-and-search</code></td>
+                    <td>Open site + search</td>
+                    <td>"open youtube lofi"</td>
+                </tr>
+                <tr>
+                    <td><code>open-and-play</code></td>
+                    <td>Open site + play</td>
+                    <td>"open youtube play lofi"</td>
+                </tr>
+                <tr>
+                    <td><code>browser-control</code></td>
+                    <td>Tab/nav control</td>
+                    <td>"close tab", "go back"</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Training Pipeline</h2>
+
+        <div class="diagram">
+            <div class="layer-box">
+                <div class="layer-box-title">Step 1: Prepare Dataset</div>
+                <div class="layer-box-content">Combine SNIPS (remapped) + custom browser commands → data/train.json, data/eval.json</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">Step 2: Train Model</div>
+                <div class="layer-box-content">Fine-tune distilbert-base-uncased for ~8 epochs → models/volo-intent/ (HuggingFace checkpoint)</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box">
+                <div class="layer-box-title">Step 3: Export to ONNX</div>
+                <div class="layer-box-content">ONNX export + INT8 dynamic quantization → models/volo-intent-quantized.onnx (~65MB)</div>
+            </div>
+            <div class="arrow-down">↓</div>
+            <div class="layer-box teal">
+                <div class="layer-box-title">Step 4: Deploy to API</div>
+                <div class="layer-box-content">Copy ONNX + tokenizer + config to volo-api/models/ → restart API</div>
+            </div>
+        </div>
+
+        <h3>Running the Pipeline</h3>
+
+        <pre><code><span class="cm"># Using Docker (recommended)</span>
+docker compose -f docker-compose.dev.yml up -d model
+
+<span class="cm"># Step 1: Prepare dataset</span>
+docker compose exec model python scripts/prepare_dataset.py
+
+<span class="cm"># Step 2: Train</span>
+docker compose exec model python scripts/train.py
+
+<span class="cm"># Step 3: Export to ONNX</span>
+docker compose exec model python scripts/export_onnx.py
+
+<span class="cm"># Step 4: Deploy</span>
+cp models/volo-intent-quantized.onnx ../volo-api/models/intent.onnx
+cp -r models/tokenizer ../volo-api/models/tokenizer
+cp models/model-config.json ../volo-api/models/</code></pre>
+
+        <h2>Dataset</h2>
+
+        <h3>Sources</h3>
+
+        <p>The training dataset is assembled from two sources plus augmentation:</p>
+
+        <h3>1. SNIPS Built-in Intents (MIT License)</h3>
+
+        <p>A well-known NLU benchmark dataset. Relevant intents are filtered and remapped:</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>SNIPS Intent</th>
+                    <th>→ Volo Intent</th>
+                    <th>Example</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>SearchCreativeWork</td>
+                    <td>search</td>
+                    <td>"find me the movie with tom hanks"</td>
+                </tr>
+                <tr>
+                    <td>SearchScreeningEvent</td>
+                    <td>search</td>
+                    <td>"find movie times near me"</td>
+                </tr>
+                <tr>
+                    <td>PlayMusic</td>
+                    <td>open-and-play</td>
+                    <td>"play some rock music"</td>
+                </tr>
+                <tr>
+                    <td>GetWeather</td>
+                    <td>search</td>
+                    <td>"what's the weather in london"</td>
+                </tr>
+                <tr>
+                    <td>BookRestaurant</td>
+                    <td>search</td>
+                    <td>"book a table for two"</td>
+                </tr>
+                <tr>
+                    <td>AddToPlaylist</td>
+                    <td>open-and-search</td>
+                    <td>"add this song to my playlist"</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>2. Custom Browser Commands</h3>
+
+        <p>Hand-written + generated examples specific to Volo's use case:</p>
+
+        <ul>
+            <li><strong>Navigate:</strong> "open youtube", "go to github", "take me to gmail"</li>
+            <li><strong>Search:</strong> "search for react hooks", "look up weather"</li>
+            <li><strong>Open + search:</strong> "open youtube lofi beats", "find jazz on spotify"</li>
+            <li><strong>Open + play:</strong> "open youtube play lofi", "play jazz on spotify"</li>
+            <li><strong>Browser control:</strong> "go back", "close tab", "scroll down", "new tab"</li>
+        </ul>
+
+        <h3>3. Augmentation</h3>
+
+        <p>~20% of examples get filler words added (simulating real speech recognition output):</p>
+        <ul>
+            <li><strong>Prefixes:</strong> "um", "uh", "like", "so", "okay", "hey", "well"</li>
+            <li><strong>Suffixes:</strong> "please", "can you"</li>
+        </ul>
+
+        <h3>Class Balance</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Intent</th>
+                    <th>Target Count</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>search</td>
+                    <td>~400</td>
+                </tr>
+                <tr>
+                    <td>navigate</td>
+                    <td>~400</td>
+                </tr>
+                <tr>
+                    <td>open-and-search</td>
+                    <td>~400</td>
+                </tr>
+                <tr>
+                    <td>open-and-play</td>
+                    <td>~400</td>
+                </tr>
+                <tr>
+                    <td>browser-control</td>
+                    <td>~50 (fewer natural variations)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Train/Eval Split</h3>
+
+        <ul>
+            <li>85% train, 15% eval</li>
+            <li>Stratified by intent (proportional representation in both splits)</li>
+            <li>Random seed: 42 (reproducible)</li>
+        </ul>
+
+        <h3>Data Format</h3>
+
+        <pre><code>[
+  {
+    <span class="str">"text"</span>: <span class="str">"open youtube play lofi hip hop"</span>,
+    <span class="str">"intent"</span>: <span class="str">"open-and-play"</span>,
+    <span class="str">"source"</span>: <span class="str">"custom"</span>
+  },
+  {
+    <span class="str">"text"</span>: <span class="str">"um search for react hooks"</span>,
+    <span class="str">"intent"</span>: <span class="str">"search"</span>,
+    <span class="str">"source"</span>: <span class="str">"augmented"</span>
+  }
+]</code></pre>
+
+        <h2>Hyperparameters</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Parameter</th>
+                    <th>Value</th>
+                    <th>Rationale</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Epochs</td>
+                    <td>8 (with early stopping)</td>
+                    <td>Small dataset converges fast</td>
+                </tr>
+                <tr>
+                    <td>Batch size</td>
+                    <td>32</td>
+                    <td>Fits in CPU memory comfortably</td>
+                </tr>
+                <tr>
+                    <td>Learning rate</td>
+                    <td>3e-5</td>
+                    <td>Standard for BERT fine-tuning</td>
+                </tr>
+                <tr>
+                    <td>Weight decay</td>
+                    <td>0.01</td>
+                    <td>Mild regularization</td>
+                </tr>
+                <tr>
+                    <td>Warmup ratio</td>
+                    <td>0.1</td>
+                    <td>Prevents early divergence</td>
+                </tr>
+                <tr>
+                    <td>Max length</td>
+                    <td>64 tokens</td>
+                    <td>Voice commands are short (~10-20 words)</td>
+                </tr>
+                <tr>
+                    <td>Early stopping</td>
+                    <td>patience=3</td>
+                    <td>Stop if F1 doesn't improve for 3 epochs</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Training Process</h3>
+
+        <pre><code>Epoch 1:   lr warmup, model adapts to new task
+Epoch 2-4: rapid improvement, F1 climbs
+Epoch 5-8: fine-tuning, diminishing returns
+Early stop: if no improvement for 3 consecutive epochs</code></pre>
+
+        <h3>Expected Results</h3>
+
+        <ul>
+            <li><strong>Accuracy:</strong> 92-96%</li>
+            <li><strong>F1 Macro:</strong> 90-94%</li>
+            <li><strong>Training time:</strong> ~10 min (CPU), ~2 min (GPU)</li>
+        </ul>
+
+        <h2>ONNX Export &amp; Quantization</h2>
+
+        <p>After training, the model is exported to ONNX for deployment in Go:</p>
+
+        <pre><code>HuggingFace checkpoint (PyTorch)
+    → ONNX export (via optimum library)
+    → Dynamic quantization (INT8 weights)
+    → Final model (~65MB)</code></pre>
+
+        <h3>Quantization Benefits</h3>
+
+        <ul>
+            <li>Reduces model size by ~4x (250MB → 65MB)</li>
+            <li>Inference speed improves ~2x</li>
+            <li>Accuracy loss: &lt;0.5% (negligible)</li>
+        </ul>
+
+        <h2>Deployment Workflow</h2>
+
+        <p>The trained ONNX model is loaded by the Go API at startup via <code>onnxruntime-go</code>:</p>
+
+        <pre><code><span class="cm">// Go API loads the model</span>
+session := ort.<span class="fn">NewSession</span>(<span class="str">"models/intent.onnx"</span>)
+
+<span class="cm">// Tokenize input</span>
+tokens := tokenizer.<span class="fn">Encode</span>(<span class="str">"open youtube play lofi"</span>)
+
+<span class="cm">// Run inference (~8ms)</span>
+output := session.<span class="fn">Run</span>(tokens)
+
+<span class="cm">// Decode result</span>
+intent := <span class="fn">decodeIntent</span>(output)  <span class="cm">// "open-and-play"</span></code></pre>
+
+        <h3>When to Retrain</h3>
+
+        <ul>
+            <li>New intent categories added</li>
+            <li>Accuracy drops on real-world commands (logged via audit)</li>
+            <li>Significant new training data available (&gt;100 new examples)</li>
+        </ul>
+
+        <h3>Retraining Process</h3>
+
+        <pre><code><span class="cm"># 1. Add new examples to data/</span>
+python scripts/prepare_dataset.py
+
+<span class="cm"># 2. Retrain</span>
+python scripts/train.py
+
+<span class="cm"># 3. Export</span>
+python scripts/export_onnx.py
+
+<span class="cm"># 4. Deploy</span>
+cp models/volo-intent-quantized.onnx ../volo-api/models/intent.onnx
+
+<span class="cm"># 5. Restart API</span>
+docker compose restart volo-api</code></pre>
+
+        <h2>Evaluation</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>What It Measures</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Accuracy</td>
+                    <td>% of correctly classified examples</td>
+                </tr>
+                <tr>
+                    <td>F1 Macro</td>
+                    <td>Average F1 across all classes (handles imbalance)</td>
+                </tr>
+                <tr>
+                    <td>Per-class F1</td>
+                    <td>F1 for each intent separately</td>
+                </tr>
+                <tr>
+                    <td>Confusion matrix</td>
+                    <td>Which intents get confused with each other</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Test a Single Input</h3>
+
+        <pre><code>python scripts/evaluate.py --input <span class="str">"play some jazz on spotify"</span>
+
+<span class="cm"># Output:</span>
+{
+  <span class="str">"text"</span>: <span class="str">"play some jazz on spotify"</span>,
+  <span class="str">"intent"</span>: <span class="str">"open-and-play"</span>,
+  <span class="str">"confidence"</span>: 0.91,
+  <span class="str">"all_scores"</span>: { ... }
+}</code></pre>
+
+        <h2>Troubleshooting</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Issue</th>
+                    <th>Fix</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Low accuracy on "browser-control"</td>
+                    <td>Add more control examples to custom data</td>
+                </tr>
+                <tr>
+                    <td>Confuses "navigate" with "open-and-search"</td>
+                    <td>Add more single-word site commands</td>
+                </tr>
+                <tr>
+                    <td>Slow training</td>
+                    <td>Reduce batch size, or use GPU container</td>
+                </tr>
+                <tr>
+                    <td>OOM during training</td>
+                    <td>Reduce max_length to 32, reduce batch size</td>
+                </tr>
+                <tr>
+                    <td>ONNX export fails</td>
+                    <td>Ensure optimum version matches transformers version</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2>Project Structure</h2>
+
+        <pre><code>volo-model/
+├── data/
+│   ├── train.json          <span class="cm">Generated training data</span>
+│   └── eval.json           <span class="cm">Generated evaluation data</span>
+├── models/
+│   ├── volo-intent/        <span class="cm">HuggingFace checkpoint (after training)</span>
+│   ├── volo-intent.onnx    <span class="cm">Full ONNX export</span>
+│   ├── volo-intent-quantized.onnx  <span class="cm">Quantized (deploy this)</span>
+│   ├── tokenizer/          <span class="cm">Tokenizer files for Go</span>
+│   └── model-config.json   <span class="cm">Labels + config</span>
+├── scripts/
+│   ├── prepare_dataset.py  <span class="cm">Dataset preparation</span>
+│   ├── train.py            <span class="cm">Model training</span>
+│   ├── export_onnx.py      <span class="cm">ONNX export + quantization</span>
+│   └── evaluate.py         <span class="cm">Evaluation + single-input testing</span>
+├── notebooks/              <span class="cm">Jupyter notebooks for exploration</span>
+├── Dockerfile              <span class="cm">Python environment</span>
+├── requirements.txt        <span class="cm">Dependencies</span>
+└── README.md</code></pre>
+
+        <a href="../index.html" class="back-link">← Back to docs</a>
+
+    </div>
+</body>
+
+</html>
