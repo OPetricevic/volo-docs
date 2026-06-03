@@ -1,618 +1,875 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Database Schema — Volo Docs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        :root {
+            --bg: #1e1f22;
+            --sidebar-bg: #2b2d31;
+            --surface: #313338;
+            --accent: #0ea5e9;
+            --accent-hover: #0284c7;
+            --accent-soft: rgba(14, 165, 233, 0.08);
+            --text: #f2f3f5;
+            --text-secondary: #dbdee1;
+            --text-muted: #949ba4;
+            --text-dim: #6d6f78;
+            --border: #3f4147;
+            --green: #57f287;
+            --yellow: #fee75c;
+            --red: #ed4245;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+            --radius: 6px;
         }
 
-        :root {
-            --bg: #F8FBFD;
-            --surface: #FFFFFF;
-            --border: #E2E8F0;
-            --text: #1E293B;
-            --text-muted: #64748B;
-            --accent: #0EA5E9;
-            --accent-hover: #0284C7;
-            --teal: #14B8A6;
-            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --radius: 12px;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: var(--font-sans);
+            font-family: var(--sans);
             background: var(--bg);
-            color: var(--text);
-            line-height: 1.7;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            padding: 20px 0;
+            z-index: 50;
+        }
+
+        .sidebar-logo {
+            padding: 0 20px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .sidebar-logo .dot {
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .sidebar-logo span {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .sidebar-logo .ver {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--mono);
+            margin-left: auto;
+        }
+
+        .sidebar-section {
+            padding: 12px 12px 4px;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            padding: 0 8px 8px;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 6px 12px;
+            margin: 1px 0;
+            border-radius: var(--radius);
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-link:hover {
+            color: var(--text);
+            background: var(--accent-soft);
+        }
+
+        .sidebar-link.active {
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 32px;
+            z-index: 40;
         }
 
         .breadcrumb {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 2rem;
+            font-size: 13px;
+            color: var(--text-dim);
         }
 
         .breadcrumb a {
-            color: var(--accent);
+            color: var(--text-muted);
             text-decoration: none;
         }
 
         .breadcrumb a:hover {
-            text-decoration: underline;
+            color: var(--accent);
         }
 
-        h1 {
-            font-family: var(--font-serif);
-            font-size: 2.2rem;
+        .breadcrumb .sep {
+            margin: 0 6px;
+            color: var(--text-dim);
+        }
+
+        .breadcrumb .current {
+            color: var(--text);
+        }
+
+        .main {
+            margin-left: 260px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .content {
+            max-width: 900px;
+            padding: 40px 32px 80px;
+        }
+
+        .content h1 {
+            font-size: 32px;
             font-weight: 700;
-            margin-bottom: 1.5rem;
+            color: var(--text);
+            margin-bottom: 12px;
         }
 
-        h2 {
-            font-family: var(--font-serif);
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin: 2.5rem 0 1rem;
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 0.5rem;
+        .lead {
+            font-size: 16px;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            line-height: 1.7;
         }
 
-        h3 {
-            font-family: var(--font-serif);
-            font-size: 1.2rem;
+        .section {
+            margin-bottom: 48px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .section-num {
+            font-size: 12px;
             font-weight: 600;
-            margin: 1.5rem 0 0.75rem;
-        }
-
-        p {
-            margin-bottom: 1rem;
-        }
-
-        ul {
-            margin: 0.5rem 0 1rem 1.5rem;
-        }
-
-        li {
-            margin-bottom: 0.3rem;
-        }
-
-        code {
-            font-family: var(--font-mono);
-            font-size: 0.85em;
-            background: #F1F5F9;
-            padding: 0.15em 0.4em;
+            font-family: var(--mono);
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 2px 8px;
             border-radius: 4px;
         }
 
-        pre {
-            background: #1E293B;
-            color: #E2E8F0;
-            padding: 1.25rem;
-            border-radius: 8px;
-            overflow-x: auto;
-            margin: 1rem 0;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            line-height: 1.6;
+        .section h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
         }
 
-        pre code {
+        .section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            margin: 24px 0 12px;
+        }
+
+        .section p {
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .mermaid-wrapper {
+            margin: 16px 0;
+            overflow-x: auto;
+            transform: scale(1.1);
+            transform-origin: top left;
+        }
+
+        .mermaid-wrapper pre.mermaid {
             background: none;
+            border: none;
             padding: 0;
-            color: inherit;
+        }
+
+        pre {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+
+        code {
+            font-family: var(--mono);
+            font-size: 13px;
         }
 
         .kw {
-            color: #7DD3FC;
+            color: var(--accent);
         }
 
         .str {
-            color: #86EFAC;
+            color: var(--green);
         }
 
         .cm {
-            color: #94A3B8;
+            color: var(--text-dim);
         }
 
         .fn {
-            color: #C4B5FD;
+            color: #e5c07b;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.85rem;
-        }
-
-        th,
-        td {
-            padding: 0.5rem 0.7rem;
-            border: 1px solid var(--border);
-            text-align: left;
+            margin: 16px 0;
+            font-size: 14px;
         }
 
         th {
-            background: #F1F5F9;
+            text-align: left;
+            padding: 10px 16px;
+            background: var(--surface);
+            color: var(--text);
             font-weight: 600;
+            border-bottom: 1px solid var(--border);
         }
 
-        tr:hover {
-            background: #F8FAFC;
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-muted);
         }
 
-        .back-link {
-            display: inline-block;
-            margin-top: 3rem;
-            padding: 0.6rem 1.2rem;
-            background: var(--accent);
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-size: 0.9rem;
-        }
-
-        .back-link:hover {
-            background: var(--accent-hover);
+        tr:hover td {
+            background: var(--accent-soft);
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
+    <div class="layout">
+        <aside class="sidebar">
+            <a href="../index.html" class="sidebar-logo">
+                <div class="dot"></div>
+                <span>Volo</span>
+                <span class="ver">docs</span>
+            </a>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Getting Started</div>
+                <a href="../index.html" class="sidebar-link">Overview</a>
+                <a href="../spec.html" class="sidebar-link">Project Spec</a>
+                <a href="../decisions.html" class="sidebar-link">Architecture Decisions</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">API</div>
+                <a href="architecture.html" class="sidebar-link">Architecture</a>
+                <a href="reference.html" class="sidebar-link">Endpoints</a>
+                <a href="database.html" class="sidebar-link active">Database Schema</a>
+                <a href="auth.html" class="sidebar-link">Authentication</a>
+                <a href="intent-parser.html" class="sidebar-link">Intent Parser</a>
+                <a href="testing.html" class="sidebar-link">Testing</a>
+                <a href="deployment.html" class="sidebar-link">Deployment</a>
+                <a href="observability.html" class="sidebar-link">Observability</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Clients</div>
+                <a href="../extension/overview.html" class="sidebar-link">Browser Extension</a>
+                <a href="../desktop/overview.html" class="sidebar-link">Desktop App</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">ML</div>
+                <a href="../model/overview.html" class="sidebar-link">Training Pipeline</a>
+            </div>
+        </aside>
 
-        <nav class="breadcrumb">
-            <a href="../index.html">Volo Docs</a> / <a href="../index.html#api">API</a> / Database
-        </nav>
+        <div class="main">
+            <div class="topbar">
+                <div class="breadcrumb">
+                    <a href="../index.html">Docs</a>
+                    <span class="sep">/</span>
+                    <a href="architecture.html">API</a>
+                    <span class="sep">/</span>
+                    <span class="current">Database</span>
+                </div>
+            </div>
 
-        <h1>Database Schema</h1>
+            <div class="content">
+                <h1>Database Schema</h1>
+                <p class="lead">PostgreSQL with lookup tables (integer IDs, cached in Redis) and core tables (UUID PKs generated in Go, soft deletes, full timestamps).</p>
 
-        <p>PostgreSQL with two categories of tables:</p>
-        <ul>
-            <li><strong>Lookup tables</strong> — Integer serial IDs, never deleted, cached in Redis</li>
-            <li><strong>Core tables</strong> — UUID primary keys (generated in Go), soft deletes, full timestamps</li>
-        </ul>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">01</span>
+                        <h2>Entity Relationships</h2>
+                    </div>
+                    <div class="mermaid-wrapper">
+                        <pre class="mermaid">
+erDiagram
+    users ||--o{ credentials : "has"
+    users ||--o{ sessions : "has"
+    users ||--o{ devices : "owns"
+    users ||--o{ commands : "executes"
+    users ||--o{ patterns : "builds"
+    users ||--o{ audit_logs : "generates"
+    sessions }o--|| devices : "from"
 
-        <h2>Lookup Tables</h2>
+    users {
+        uuid id PK
+        text email UK
+        text display_name
+        text role
+        timestamptz deleted_at
+    }
+    credentials {
+        uuid id PK
+        uuid user_id FK
+        text provider
+        text password_hash
+    }
+    sessions {
+        uuid id PK
+        uuid user_id FK
+        text token_hash UK
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    commands {
+        uuid id PK
+        uuid user_id FK
+        text transcript
+        text parsed_action
+        real confidence
+    }
+    patterns {
+        uuid id PK
+        uuid user_id FK
+        text pattern_type
+        int frequency
+        jsonb hour_weights
+    }
+                        </pre>
+                    </div>
+                </div>
 
-        <h3>action_types</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Column</th>
-                    <th>Type</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>id</code></td>
-                    <td>SERIAL PK</td>
-                    <td>Auto-increment</td>
-                </tr>
-                <tr>
-                    <td><code>name</code></td>
-                    <td>TEXT UNIQUE</td>
-                    <td>search, navigate, open-and-search, open-and-play, browser-control</td>
-                </tr>
-                <tr>
-                    <td><code>created_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td>Default now()</td>
-                </tr>
-            </tbody>
-        </table>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">02</span>
+                        <h2>Lookup Tables</h2>
+                    </div>
+                    <p>Small reference tables with integer serial IDs. Never deleted. Cached in Redis on boot — the API reads these from memory, not from Postgres on every request.</p>
 
-        <h3>sites</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Column</th>
-                    <th>Type</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>id</code></td>
-                    <td>SERIAL PK</td>
-                    <td>Auto-increment</td>
-                </tr>
-                <tr>
-                    <td><code>name</code></td>
-                    <td>TEXT UNIQUE</td>
-                    <td>youtube, google, github, etc.</td>
-                </tr>
-                <tr>
-                    <td><code>base_url</code></td>
-                    <td>TEXT</td>
-                    <td>https://www.youtube.com</td>
-                </tr>
-                <tr>
-                    <td><code>search_url_template</code></td>
-                    <td>TEXT</td>
-                    <td>https://youtube.com/results?search_query=%s</td>
-                </tr>
-                <tr>
-                    <td><code>created_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td>Default now()</td>
-                </tr>
-            </tbody>
-        </table>
+                    <h3>action_types</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>SERIAL PK</td>
+                                <td>Auto-increment</td>
+                            </tr>
+                            <tr>
+                                <td>name</td>
+                                <td>TEXT UNIQUE</td>
+                                <td>search / navigate / open-and-search / open-and-play / browser-control</td>
+                            </tr>
+                            <tr>
+                                <td>created_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>Default now()</td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <h2>Core Tables</h2>
+                    <h3>sites</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>SERIAL PK</td>
+                                <td>Auto-increment</td>
+                            </tr>
+                            <tr>
+                                <td>name</td>
+                                <td>TEXT UNIQUE</td>
+                                <td>youtube / google / github etc</td>
+                            </tr>
+                            <tr>
+                                <td>base_url</td>
+                                <td>TEXT</td>
+                                <td>https://www.youtube.com</td>
+                            </tr>
+                            <tr>
+                                <td>search_url_template</td>
+                                <td>TEXT</td>
+                                <td>https://youtube.com/results?search_query=%s</td>
+                            </tr>
+                            <tr>
+                                <td>created_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>Default now()</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-        <h3>users</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Column</th>
-                    <th>Type</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>id</code></td>
-                    <td>UUID PK</td>
-                    <td>Generated in Go</td>
-                </tr>
-                <tr>
-                    <td><code>display_name</code></td>
-                    <td>TEXT</td>
-                    <td>Nullable</td>
-                </tr>
-                <tr>
-                    <td><code>email</code></td>
-                    <td>TEXT UNIQUE</td>
-                    <td>Nullable until account upgrade</td>
-                </tr>
-                <tr>
-                    <td><code>avatar_url</code></td>
-                    <td>TEXT</td>
-                    <td>Nullable</td>
-                </tr>
-                <tr>
-                    <td><code>role</code></td>
-                    <td>TEXT</td>
-                    <td>Default 'user'</td>
-                </tr>
-                <tr>
-                    <td><code>created_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>updated_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>deleted_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td>Soft delete</td>
-                </tr>
-            </tbody>
-        </table>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">03</span>
+                        <h2>Core Tables</h2>
+                    </div>
+                    <p>UUID primary keys generated in Go (not Postgres). Soft deletes via <code>deleted_at</code> column. All tables have <code>created_at</code> timestamps.</p>
 
-        <h3>credentials</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Column</th>
-                    <th>Type</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>id</code></td>
-                    <td>UUID PK</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>user_id</code></td>
-                    <td>UUID FK → users</td>
-                    <td>ON DELETE CASCADE</td>
-                </tr>
-                <tr>
-                    <td><code>provider</code></td>
-                    <td>TEXT</td>
-                    <td>'password', 'google'</td>
-                </tr>
-                <tr>
-                    <td><code>provider_user_id</code></td>
-                    <td>TEXT</td>
-                    <td>Google sub ID (null for password)</td>
-                </tr>
-                <tr>
-                    <td><code>password_hash</code></td>
-                    <td>TEXT</td>
-                    <td>bcrypt (null for OAuth)</td>
-                </tr>
-                <tr>
-                    <td><code>created_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td></td>
-                </tr>
-            </tbody>
-        </table>
+                    <h3>users</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>UUID PK</td>
+                                <td>Generated in Go</td>
+                            </tr>
+                            <tr>
+                                <td>display_name</td>
+                                <td>TEXT</td>
+                                <td>Nullable</td>
+                            </tr>
+                            <tr>
+                                <td>email</td>
+                                <td>TEXT UNIQUE</td>
+                                <td>Nullable until account upgrade</td>
+                            </tr>
+                            <tr>
+                                <td>avatar_url</td>
+                                <td>TEXT</td>
+                                <td>Nullable</td>
+                            </tr>
+                            <tr>
+                                <td>role</td>
+                                <td>TEXT</td>
+                                <td>Default 'user'</td>
+                            </tr>
+                            <tr>
+                                <td>settings</td>
+                                <td>JSONB</td>
+                                <td>User preferences</td>
+                            </tr>
+                            <tr>
+                                <td>created_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>updated_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>deleted_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>Soft delete</td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <h3>sessions</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Column</th>
-                    <th>Type</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>id</code></td>
-                    <td>UUID PK</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>user_id</code></td>
-                    <td>UUID FK → users</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>device_id</code></td>
-                    <td>UUID FK → devices</td>
-                    <td>Nullable</td>
-                </tr>
-                <tr>
-                    <td><code>token_hash</code></td>
-                    <td>TEXT UNIQUE</td>
-                    <td>SHA256 of JWT</td>
-                </tr>
-                <tr>
-                    <td><code>expires_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td>30 days from creation</td>
-                </tr>
-                <tr>
-                    <td><code>revoked_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td>Set on logout</td>
-                </tr>
-                <tr>
-                    <td><code>created_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td></td>
-                </tr>
-            </tbody>
-        </table>
+                    <h3>credentials</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>UUID PK</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>user_id</td>
+                                <td>UUID FK→users</td>
+                                <td>ON DELETE CASCADE</td>
+                            </tr>
+                            <tr>
+                                <td>provider</td>
+                                <td>TEXT</td>
+                                <td>'password' / 'google'</td>
+                            </tr>
+                            <tr>
+                                <td>provider_user_id</td>
+                                <td>TEXT</td>
+                                <td>Google sub ID, null for password</td>
+                            </tr>
+                            <tr>
+                                <td>password_hash</td>
+                                <td>TEXT</td>
+                                <td>bcrypt, null for OAuth</td>
+                            </tr>
+                            <tr>
+                                <td>created_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <h3>commands</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Column</th>
-                    <th>Type</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>id</code></td>
-                    <td>UUID PK</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>user_id</code></td>
-                    <td>UUID FK → users</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>transcript</code></td>
-                    <td>TEXT</td>
-                    <td>Raw voice input</td>
-                </tr>
-                <tr>
-                    <td><code>parsed_action</code></td>
-                    <td>TEXT</td>
-                    <td>search, navigate, etc.</td>
-                </tr>
-                <tr>
-                    <td><code>parsed_target</code></td>
-                    <td>TEXT</td>
-                    <td>Nullable (youtube, github...)</td>
-                </tr>
-                <tr>
-                    <td><code>parsed_query</code></td>
-                    <td>TEXT</td>
-                    <td>Nullable (search terms)</td>
-                </tr>
-                <tr>
-                    <td><code>confidence</code></td>
-                    <td>REAL</td>
-                    <td>0.0 – 1.0</td>
-                </tr>
-                <tr>
-                    <td><code>executed_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td></td>
-                </tr>
-            </tbody>
-        </table>
+                    <h3>sessions</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>UUID PK</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>user_id</td>
+                                <td>UUID FK→users</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>device_id</td>
+                                <td>UUID FK→devices</td>
+                                <td>Nullable</td>
+                            </tr>
+                            <tr>
+                                <td>token_hash</td>
+                                <td>TEXT UNIQUE</td>
+                                <td>SHA256 of JWT</td>
+                            </tr>
+                            <tr>
+                                <td>expires_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>30 days from creation</td>
+                            </tr>
+                            <tr>
+                                <td>revoked_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>Set on logout</td>
+                            </tr>
+                            <tr>
+                                <td>created_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <h3>patterns</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Column</th>
-                    <th>Type</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>id</code></td>
-                    <td>UUID PK</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>user_id</code></td>
-                    <td>UUID FK → users</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>pattern_type</code></td>
-                    <td>TEXT</td>
-                    <td>'search', 'site', 'command'</td>
-                </tr>
-                <tr>
-                    <td><code>value</code></td>
-                    <td>TEXT</td>
-                    <td>The pattern value</td>
-                </tr>
-                <tr>
-                    <td><code>frequency</code></td>
-                    <td>INTEGER</td>
-                    <td>Times used</td>
-                </tr>
-                <tr>
-                    <td><code>last_used</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>hour_weights</code></td>
-                    <td>JSONB</td>
-                    <td>{"8": 5, "9": 3}</td>
-                </tr>
-            </tbody>
-        </table>
+                    <h3>commands</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>UUID PK</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>user_id</td>
+                                <td>UUID FK→users</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>transcript</td>
+                                <td>TEXT</td>
+                                <td>Raw voice input</td>
+                            </tr>
+                            <tr>
+                                <td>parsed_action</td>
+                                <td>TEXT</td>
+                                <td>search / navigate etc</td>
+                            </tr>
+                            <tr>
+                                <td>parsed_target</td>
+                                <td>TEXT</td>
+                                <td>Nullable — youtube / github...</td>
+                            </tr>
+                            <tr>
+                                <td>parsed_query</td>
+                                <td>TEXT</td>
+                                <td>Nullable — search terms</td>
+                            </tr>
+                            <tr>
+                                <td>confidence</td>
+                                <td>REAL</td>
+                                <td>0.0–1.0</td>
+                            </tr>
+                            <tr>
+                                <td>executed_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <h3>audit_logs</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Column</th>
-                    <th>Type</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>id</code></td>
-                    <td>UUID PK</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>user_id</code></td>
-                    <td>UUID FK → users</td>
-                    <td>Nullable (failed auth)</td>
-                </tr>
-                <tr>
-                    <td><code>request_id</code></td>
-                    <td>TEXT</td>
-                    <td>From X-Request-ID header</td>
-                </tr>
-                <tr>
-                    <td><code>action</code></td>
-                    <td>TEXT</td>
-                    <td>'command.process', 'auth.login', etc.</td>
-                </tr>
-                <tr>
-                    <td><code>status</code></td>
-                    <td>TEXT</td>
-                    <td>'success', 'error'</td>
-                </tr>
-                <tr>
-                    <td><code>error_chain</code></td>
-                    <td>TEXT</td>
-                    <td>Full wrapped error path</td>
-                </tr>
-                <tr>
-                    <td><code>metadata</code></td>
-                    <td>JSONB</td>
-                    <td>Request context</td>
-                </tr>
-                <tr>
-                    <td><code>ip_address</code></td>
-                    <td>INET</td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><code>created_at</code></td>
-                    <td>TIMESTAMPTZ</td>
-                    <td></td>
-                </tr>
-            </tbody>
-        </table>
+                    <h3>patterns</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>UUID PK</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>user_id</td>
+                                <td>UUID FK→users</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>pattern_type</td>
+                                <td>TEXT</td>
+                                <td>'search' / 'site' / 'command'</td>
+                            </tr>
+                            <tr>
+                                <td>value</td>
+                                <td>TEXT</td>
+                                <td>The pattern value</td>
+                            </tr>
+                            <tr>
+                                <td>frequency</td>
+                                <td>INTEGER</td>
+                                <td>Times used</td>
+                            </tr>
+                            <tr>
+                                <td>last_used</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>hour_weights</td>
+                                <td>JSONB</td>
+                                <td>{"8":5,"9":3} — time-of-day usage</td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <h2>Indexes</h2>
+                    <h3>audit_logs</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>UUID PK</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>user_id</td>
+                                <td>UUID FK→users</td>
+                                <td>Nullable (failed auth)</td>
+                            </tr>
+                            <tr>
+                                <td>request_id</td>
+                                <td>TEXT</td>
+                                <td>From X-Request-ID header</td>
+                            </tr>
+                            <tr>
+                                <td>action</td>
+                                <td>TEXT</td>
+                                <td>'command.process' / 'auth.login' etc</td>
+                            </tr>
+                            <tr>
+                                <td>status</td>
+                                <td>TEXT</td>
+                                <td>'success' / 'error'</td>
+                            </tr>
+                            <tr>
+                                <td>error_chain</td>
+                                <td>TEXT</td>
+                                <td>Full wrapped error path</td>
+                            </tr>
+                            <tr>
+                                <td>metadata</td>
+                                <td>JSONB</td>
+                                <td>Request context</td>
+                            </tr>
+                            <tr>
+                                <td>ip_address</td>
+                                <td>INET</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>created_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Table</th>
-                    <th>Index</th>
-                    <th>Purpose</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>users</td>
-                    <td>email (WHERE NOT NULL, NOT deleted)</td>
-                    <td>Login lookup</td>
-                </tr>
-                <tr>
-                    <td>credentials</td>
-                    <td>user_id</td>
-                    <td>Find auth methods for user</td>
-                </tr>
-                <tr>
-                    <td>sessions</td>
-                    <td>token_hash (WHERE NOT revoked)</td>
-                    <td>Token validation</td>
-                </tr>
-                <tr>
-                    <td>commands</td>
-                    <td>user_id, executed_at DESC</td>
-                    <td>History pagination</td>
-                </tr>
-                <tr>
-                    <td>patterns</td>
-                    <td>user_id, frequency DESC</td>
-                    <td>Top patterns</td>
-                </tr>
-                <tr>
-                    <td>audit_logs</td>
-                    <td>user_id, created_at DESC</td>
-                    <td>User audit trail</td>
-                </tr>
-            </tbody>
-        </table>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">04</span>
+                        <h2>Indexes</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Table</th>
+                                <th>Index</th>
+                                <th>Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>users</td>
+                                <td>email (WHERE NOT NULL, NOT deleted)</td>
+                                <td>Login lookup</td>
+                            </tr>
+                            <tr>
+                                <td>credentials</td>
+                                <td>user_id</td>
+                                <td>Find auth methods for user</td>
+                            </tr>
+                            <tr>
+                                <td>sessions</td>
+                                <td>token_hash (WHERE NOT revoked)</td>
+                                <td>Token validation</td>
+                            </tr>
+                            <tr>
+                                <td>commands</td>
+                                <td>user_id, executed_at DESC</td>
+                                <td>History pagination</td>
+                            </tr>
+                            <tr>
+                                <td>patterns</td>
+                                <td>user_id, frequency DESC</td>
+                                <td>Top patterns (suggestions)</td>
+                            </tr>
+                            <tr>
+                                <td>audit_logs</td>
+                                <td>user_id, created_at DESC</td>
+                                <td>User audit trail</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-        <h2>Migrations</h2>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">05</span>
+                        <h2>Migration Strategy</h2>
+                    </div>
+                    <p>Sequential SQL files in <code>migrations/</code>. Run on startup. Idempotent. To add a new migration: create <code>002_description.sql</code> with ALTER/CREATE statements. The API applies them in order on boot.</p>
+                </div>
 
-        <p>Located in <code>migrations/</code>. Run sequentially on startup. To add a new migration: create <code>002_description.sql</code> with ALTER/CREATE statements.</p>
-
-        <a href="../index.html" class="back-link">← Back to docs</a>
-
+                <a href="../index.html" class="back-link">← Back to docs</a>
+            </div>
+        </div>
     </div>
+
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+                primaryColor: '#313338',
+                primaryTextColor: '#f2f3f5',
+                primaryBorderColor: '#3f4147',
+                lineColor: '#949ba4',
+                secondaryColor: '#2b2d31',
+                tertiaryColor: '#1e1f22'
+            }
+        });
+    </script>
 </body>
 
 </html>

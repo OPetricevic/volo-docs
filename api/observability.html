@@ -1,440 +1,630 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Observability — Volo Docs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        :root {
+            --bg: #1e1f22;
+            --sidebar-bg: #2b2d31;
+            --surface: #313338;
+            --accent: #0ea5e9;
+            --accent-hover: #0284c7;
+            --accent-soft: rgba(14, 165, 233, 0.08);
+            --text: #f2f3f5;
+            --text-secondary: #dbdee1;
+            --text-muted: #949ba4;
+            --text-dim: #6d6f78;
+            --border: #3f4147;
+            --green: #57f287;
+            --yellow: #fee75c;
+            --red: #ed4245;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+            --radius: 6px;
         }
 
-        :root {
-            --bg: #F8FBFD;
-            --surface: #FFFFFF;
-            --border: #E2E8F0;
-            --text: #1E293B;
-            --text-muted: #64748B;
-            --accent: #0EA5E9;
-            --accent-hover: #0284C7;
-            --teal: #14B8A6;
-            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --radius: 12px;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: var(--font-sans);
+            font-family: var(--sans);
             background: var(--bg);
-            color: var(--text);
-            line-height: 1.7;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            padding: 20px 0;
+            z-index: 50;
+        }
+
+        .sidebar-logo {
+            padding: 0 20px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .sidebar-logo .dot {
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .sidebar-logo span {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .sidebar-logo .ver {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--mono);
+            margin-left: auto;
+        }
+
+        .sidebar-section {
+            padding: 12px 12px 4px;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            padding: 0 8px 8px;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 6px 12px;
+            margin: 1px 0;
+            border-radius: var(--radius);
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-link:hover {
+            color: var(--text);
+            background: var(--accent-soft);
+        }
+
+        .sidebar-link.active {
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 32px;
+            z-index: 40;
         }
 
         .breadcrumb {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 2rem;
+            font-size: 13px;
+            color: var(--text-dim);
         }
 
         .breadcrumb a {
-            color: var(--accent);
+            color: var(--text-muted);
             text-decoration: none;
         }
 
         .breadcrumb a:hover {
-            text-decoration: underline;
+            color: var(--accent);
         }
 
-        h1 {
-            font-family: var(--font-serif);
-            font-size: 2.2rem;
+        .breadcrumb .sep {
+            margin: 0 6px;
+            color: var(--text-dim);
+        }
+
+        .breadcrumb .current {
+            color: var(--text);
+        }
+
+        .main {
+            margin-left: 260px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .content {
+            max-width: 900px;
+            padding: 40px 32px 80px;
+        }
+
+        .content h1 {
+            font-size: 32px;
             font-weight: 700;
-            margin-bottom: 1.5rem;
+            color: var(--text);
+            margin-bottom: 12px;
         }
 
-        h2 {
-            font-family: var(--font-serif);
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin: 2.5rem 0 1rem;
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 0.5rem;
+        .lead {
+            font-size: 16px;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            line-height: 1.7;
         }
 
-        h3 {
-            font-family: var(--font-serif);
-            font-size: 1.2rem;
+        .section {
+            margin-bottom: 48px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .section-num {
+            font-size: 12px;
             font-weight: 600;
-            margin: 1.5rem 0 0.75rem;
-        }
-
-        p {
-            margin-bottom: 1rem;
-        }
-
-        ul {
-            margin: 0.5rem 0 1rem 1.5rem;
-        }
-
-        li {
-            margin-bottom: 0.3rem;
-        }
-
-        code {
-            font-family: var(--font-mono);
-            font-size: 0.85em;
-            background: #F1F5F9;
-            padding: 0.15em 0.4em;
+            font-family: var(--mono);
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 2px 8px;
             border-radius: 4px;
         }
 
-        pre {
-            background: #1E293B;
-            color: #E2E8F0;
-            padding: 1.25rem;
-            border-radius: 8px;
-            overflow-x: auto;
-            margin: 1rem 0;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            line-height: 1.6;
+        .section h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
         }
 
-        pre code {
+        .section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            margin: 24px 0 12px;
+        }
+
+        .section p {
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .mermaid-wrapper {
+            margin: 16px 0;
+            overflow-x: auto;
+        }
+
+        .mermaid-wrapper pre.mermaid {
             background: none;
+            border: none;
             padding: 0;
-            color: inherit;
+        }
+
+        pre {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+
+        code {
+            font-family: var(--mono);
+            font-size: 13px;
         }
 
         .kw {
-            color: #7DD3FC;
+            color: var(--accent);
         }
 
         .str {
-            color: #86EFAC;
+            color: var(--green);
         }
 
         .cm {
-            color: #94A3B8;
+            color: var(--text-dim);
+        }
+
+        .fn {
+            color: #e5c07b;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.85rem;
-        }
-
-        th,
-        td {
-            padding: 0.5rem 0.7rem;
-            border: 1px solid var(--border);
-            text-align: left;
+            margin: 16px 0;
+            font-size: 14px;
         }
 
         th {
-            background: #F1F5F9;
-            font-weight: 600;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-top: 3rem;
-            padding: 0.6rem 1.2rem;
-            background: var(--accent);
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-size: 0.9rem;
-        }
-
-        .back-link:hover {
-            background: var(--accent-hover);
-        }
-
-        .diagram {
-            margin: 1.5rem 0;
-            padding: 1.5rem;
+            text-align: left;
+            padding: 10px 16px;
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
+            color: var(--text);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
         }
 
-        .layer-box {
-            border: 2px solid var(--accent);
-            border-radius: 8px;
-            padding: 1rem 1.25rem;
-            margin: 0.5rem 0;
-            background: #F0F9FF;
-        }
-
-        .layer-box.teal {
-            border-color: var(--teal);
-            background: #F0FDFA;
-        }
-
-        .layer-box-title {
-            font-weight: 700;
-            font-size: 0.9rem;
-            color: var(--accent);
-            margin-bottom: 0.4rem;
-        }
-
-        .layer-box.teal .layer-box-title {
-            color: var(--teal);
-        }
-
-        .layer-box-content {
-            font-size: 0.85rem;
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
             color: var(--text-muted);
         }
 
-        .arrow-down {
-            text-align: center;
-            font-size: 1.5rem;
-            color: var(--accent);
-            margin: 0.25rem 0;
+        tr:hover td {
+            background: var(--accent-soft);
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
-
-        <nav class="breadcrumb">
-            <a href="../index.html">Volo Docs</a> / <a href="../index.html#api">API</a> / Observability
-        </nav>
-
-        <h1>Observability & Error Tracking</h1>
-
-        <p>Three-layer approach to answering: <em>Is it working? How well? What broke?</em></p>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Layer</th>
-                    <th>Tool</th>
-                    <th>Why</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Error tracking</td>
-                    <td>Sentry (cloud)</td>
-                    <td>Captures crashes with full stack traces, groups duplicates, alerts</td>
-                </tr>
-                <tr>
-                    <td>Metrics</td>
-                    <td>Prometheus + Grafana</td>
-                    <td>Industry standard. Scrapes numbers, visualizes dashboards.</td>
-                </tr>
-                <tr>
-                    <td>Structured logging</td>
-                    <td>Go <code>slog</code> (JSON)</td>
-                    <td>Every request gets a JSON log line with request_id, method, path, status, duration</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <h2>Sentry Integration</h2>
-
-        <div class="diagram">
-            <div class="layer-box">
-                <div class="layer-box-title">User makes request → API processes it → Error thrown</div>
+    <div class="layout">
+        <aside class="sidebar">
+            <a href="../index.html" class="sidebar-logo">
+                <div class="dot"></div>
+                <span>Volo</span>
+                <span class="ver">docs</span>
+            </a>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Getting Started</div>
+                <a href="../index.html" class="sidebar-link">Overview</a>
+                <a href="../spec.html" class="sidebar-link">Project Spec</a>
+                <a href="../decisions.html" class="sidebar-link">Architecture Decisions</a>
             </div>
-            <div class="arrow-down">↓</div>
-            <div class="layer-box teal">
-                <div class="layer-box-title">Sentry SDK captures</div>
-                <div class="layer-box-content">Stack trace • Request context (method, path, headers) • User ID • Environment • Release version</div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">API</div>
+                <a href="architecture.html" class="sidebar-link">Architecture</a>
+                <a href="reference.html" class="sidebar-link">Endpoints</a>
+                <a href="database.html" class="sidebar-link">Database Schema</a>
+                <a href="auth.html" class="sidebar-link">Authentication</a>
+                <a href="intent-parser.html" class="sidebar-link">Intent Parser</a>
+                <a href="testing.html" class="sidebar-link">Testing</a>
+                <a href="deployment.html" class="sidebar-link">Deployment</a>
+                <a href="observability.html" class="sidebar-link active">Observability</a>
             </div>
-            <div class="arrow-down">↓</div>
-            <div class="layer-box">
-                <div class="layer-box-title">Sends to Sentry cloud → Email/Slack notification</div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Clients</div>
+                <a href="../extension/overview.html" class="sidebar-link">Browser Extension</a>
+                <a href="../desktop/overview.html" class="sidebar-link">Desktop App</a>
             </div>
-        </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">ML</div>
+                <a href="../model/overview.html" class="sidebar-link">Training Pipeline</a>
+            </div>
+        </aside>
 
-        <p>If <code>VOLO_SENTRY_DSN</code> is empty, Sentry is completely disabled. No impact on performance.</p>
-
-        <h2>Prometheus Metrics</h2>
-
-        <div class="diagram">
-            <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;justify-content:center;">
-                <div class="layer-box" style="flex:1;min-width:150px;text-align:center;">
-                    <div class="layer-box-title">Prometheus</div>
-                    <div class="layer-box-content">Scrapes every 15s</div>
-                </div>
-                <div style="font-size:1.5rem;color:var(--accent);">→</div>
-                <div class="layer-box teal" style="flex:1;min-width:150px;text-align:center;">
-                    <div class="layer-box-title">Volo API /metrics</div>
-                    <div class="layer-box-content">Exposes counters + histograms</div>
-                </div>
-                <div style="font-size:1.5rem;color:var(--accent);">→</div>
-                <div class="layer-box" style="flex:1;min-width:150px;text-align:center;">
-                    <div class="layer-box-title">Grafana</div>
-                    <div class="layer-box-content">Renders dashboards</div>
+        <div class="main">
+            <div class="topbar">
+                <div class="breadcrumb">
+                    <a href="../index.html">Docs</a>
+                    <span class="sep">/</span>
+                    <a href="architecture.html">API</a>
+                    <span class="sep">/</span>
+                    <span class="current">Observability</span>
                 </div>
             </div>
-        </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Metric</th>
-                    <th>Type</th>
-                    <th>What it tells you</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>volo_http_requests_total</code></td>
-                    <td>Counter</td>
-                    <td>Total requests. Alert if 5xx rate > 5%.</td>
-                </tr>
-                <tr>
-                    <td><code>volo_http_request_duration_seconds</code></td>
-                    <td>Histogram</td>
-                    <td>Latency distribution. Alert if P95 > 2s.</td>
-                </tr>
-                <tr>
-                    <td><code>volo_commands_processed_total</code></td>
-                    <td>Counter</td>
-                    <td>Which commands are used most.</td>
-                </tr>
-                <tr>
-                    <td><code>volo_auth_registrations_total</code></td>
-                    <td>Counter</td>
-                    <td>New users over time.</td>
-                </tr>
-                <tr>
-                    <td><code>volo_rate_limit_hits_total</code></td>
-                    <td>Counter</td>
-                    <td>Abuse detection.</td>
-                </tr>
-                <tr>
-                    <td><code>volo_ollama_requests_total</code></td>
-                    <td>Counter</td>
-                    <td>Ollama health.</td>
-                </tr>
-            </tbody>
-        </table>
+            <div class="content">
+                <h1>Observability &amp; Error Tracking</h1>
+                <p class="lead">Three-layer approach to answering: Is it working? How well? What broke? Sentry for crashes, Prometheus for metrics, structured logging for traces.</p>
 
-        <h2>Input Validation</h2>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">01</span>
+                        <h2>Observability Stack</h2>
+                    </div>
+                    <div class="mermaid-wrapper">
+                        <pre class="mermaid">
+graph LR
+    API(["Go API"]) --> Sentry["☁️ Sentry<br/><i>Crash reports</i>"]
+    API --> Prom["📊 Prometheus<br/><i>Metrics scraping</i>"]
+    API --> Logs["📝 Structured Logs<br/><i>JSON to stdout</i>"]
+    Prom --> Grafana["📈 Grafana<br/><i>Dashboards + Alerts</i>"]
+                        </pre>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Layer</th>
+                                <th>Tool</th>
+                                <th>Why</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Crashes / Panics</td>
+                                <td>Sentry (cloud)</td>
+                                <td>Instant alerts, stack traces, breadcrumbs</td>
+                            </tr>
+                            <tr>
+                                <td>Metrics / SLOs</td>
+                                <td>Prometheus + Grafana</td>
+                                <td>Request rate, latency percentiles, error rate</td>
+                            </tr>
+                            <tr>
+                                <td>Request tracing</td>
+                                <td>Structured JSON logs</td>
+                                <td>Per-request context via X-Request-ID</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Field</th>
-                    <th>Constraint</th>
-                    <th>Error Code</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Request body</td>
-                    <td>Max 10KB</td>
-                    <td><code>BODY_TOO_LARGE</code></td>
-                </tr>
-                <tr>
-                    <td>Transcript</td>
-                    <td>1–500 chars, not whitespace-only</td>
-                    <td><code>EMPTY_TRANSCRIPT</code> / <code>TRANSCRIPT_TOO_LONG</code></td>
-                </tr>
-                <tr>
-                    <td>Chat message</td>
-                    <td>1–2000 chars</td>
-                    <td><code>EMPTY_MESSAGE</code> / <code>MESSAGE_TOO_LONG</code></td>
-                </tr>
-                <tr>
-                    <td>Email</td>
-                    <td>Must contain @ and ., max 255</td>
-                    <td><code>INVALID_EMAIL</code></td>
-                </tr>
-                <tr>
-                    <td>Password</td>
-                    <td>8–128 chars</td>
-                    <td><code>WEAK_PASSWORD</code></td>
-                </tr>
-            </tbody>
-        </table>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">02</span>
+                        <h2>Sentry Integration</h2>
+                    </div>
+                    <p>Sentry captures unhandled panics and reported errors. The middleware catches panics, sends to Sentry, then returns a 500 response.</p>
+                    <p>What Sentry receives:</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Source</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Stack trace</td>
+                                <td>Panic recovery middleware</td>
+                            </tr>
+                            <tr>
+                                <td>Request ID</td>
+                                <td>X-Request-ID header</td>
+                            </tr>
+                            <tr>
+                                <td>User ID</td>
+                                <td>JWT claims (if authenticated)</td>
+                            </tr>
+                            <tr>
+                                <td>HTTP method + path</td>
+                                <td>Request context</td>
+                            </tr>
+                            <tr>
+                                <td>Error chain</td>
+                                <td>Wrapped error string</td>
+                            </tr>
+                            <tr>
+                                <td>Environment</td>
+                                <td>APP_ENV (dev/staging/prod)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-        <h2>Structured Logging</h2>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">03</span>
+                        <h2>Prometheus Metrics</h2>
+                    </div>
+                    <p>Exposed at <code>/metrics</code> (internal, not public). Scraped by Prometheus every 15s.</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Type</th>
+                                <th>Labels</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>http_requests_total</td>
+                                <td>Counter</td>
+                                <td>method, path, status</td>
+                            </tr>
+                            <tr>
+                                <td>http_request_duration_seconds</td>
+                                <td>Histogram</td>
+                                <td>method, path</td>
+                            </tr>
+                            <tr>
+                                <td>intent_parse_duration_seconds</td>
+                                <td>Histogram</td>
+                                <td>parser (rule/ml)</td>
+                            </tr>
+                            <tr>
+                                <td>intent_confidence</td>
+                                <td>Histogram</td>
+                                <td>action</td>
+                            </tr>
+                            <tr>
+                                <td>active_sessions</td>
+                                <td>Gauge</td>
+                                <td>—</td>
+                            </tr>
+                            <tr>
+                                <td>rate_limit_hits_total</td>
+                                <td>Counter</td>
+                                <td>—</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-        <pre><code>{
-  <span class="str">"level"</span>: <span class="str">"INFO"</span>,
-  <span class="str">"msg"</span>: <span class="str">"request"</span>,
-  <span class="str">"request_id"</span>: <span class="str">"550e8400-e29b-41d4-a716-446655440000"</span>,
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">04</span>
+                        <h2>Input Validation</h2>
+                    </div>
+                    <p>All input is validated at the handler layer before reaching services. Returns 400 with specific error codes.</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Field</th>
+                                <th>Constraint</th>
+                                <th>Error Code</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>transcript</td>
+                                <td>1–500 chars, required</td>
+                                <td>VALIDATION_FAILED</td>
+                            </tr>
+                            <tr>
+                                <td>email</td>
+                                <td>Valid email format</td>
+                                <td>VALIDATION_FAILED</td>
+                            </tr>
+                            <tr>
+                                <td>password</td>
+                                <td>8–128 chars</td>
+                                <td>VALIDATION_FAILED</td>
+                            </tr>
+                            <tr>
+                                <td>device_id</td>
+                                <td>1–255 chars, required</td>
+                                <td>VALIDATION_FAILED</td>
+                            </tr>
+                            <tr>
+                                <td>settings</td>
+                                <td>Valid JSON, max 10KB</td>
+                                <td>VALIDATION_FAILED</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">05</span>
+                        <h2>Structured Logging</h2>
+                    </div>
+                    <p>Every request logs a JSON line to stdout. Includes timing, user context, and error chains.</p>
+                    <pre>{
+  <span class="str">"level"</span>: <span class="str">"info"</span>,
+  <span class="str">"ts"</span>: <span class="str">"2025-01-15T08:35:12Z"</span>,
+  <span class="str">"request_id"</span>: <span class="str">"req-abc123"</span>,
   <span class="str">"method"</span>: <span class="str">"POST"</span>,
   <span class="str">"path"</span>: <span class="str">"/api/v1/command"</span>,
-  <span class="str">"status"</span>: 200,
-  <span class="str">"duration_ms"</span>: 12,
-  <span class="str">"ip"</span>: <span class="str">"192.168.1.100"</span>
-}</code></pre>
+  <span class="str">"status"</span>: <span class="kw">200</span>,
+  <span class="str">"duration_ms"</span>: <span class="kw">3.2</span>,
+  <span class="str">"user_id"</span>: <span class="str">"550e8400-..."</span>,
+  <span class="str">"parser"</span>: <span class="str">"rule"</span>,
+  <span class="str">"confidence"</span>: <span class="kw">0.92</span>
+}</pre>
+                </div>
 
-        <h2>Failure Scenarios</h2>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">06</span>
+                        <h2>Failure Scenarios</h2>
+                    </div>
 
-        <h3>API crashes</h3>
-        <p>Recoverer catches panic → Sentry captures stack trace → Returns 500 JSON → Prometheus records 5xx → Grafana alert fires.</p>
+                    <h3>API Crashes (Panic)</h3>
+                    <p>Recoverer middleware catches the panic → sends to Sentry with full stack trace → returns 500 JSON response → logs error. The server stays running.</p>
 
-        <h3>Ollama is down</h3>
-        <p>Chat endpoint times out → Returns error to user → <code>volo_ollama_requests_total{status="error"}</code> increments → Commands still work (they don't need Ollama).</p>
+                    <h3>Ollama Down</h3>
+                    <p>Chat endpoint returns 503 "AI service temporarily unavailable". Health endpoint reports <code>"ollama": "unhealthy"</code>. Grafana fires a warning alert. Core voice commands still work (they don't use Ollama).</p>
 
-        <h3>Brute-force login</h3>
-        <p>Rate limiter kicks in after 60 req/min → Returns 429 → <code>volo_rate_limit_hits_total</code> spikes → Grafana alert fires.</p>
+                    <h3>Brute-Force Login</h3>
+                    <p>Rate limiter (60 req/min per user, sliding window in Redis) blocks the request → returns 429 → audit log records the attempt with IP → if sustained, IP-based blocking kicks in.</p>
+                </div>
 
-        <h2>Grafana Alerts</h2>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">07</span>
+                        <h2>Grafana Alerts</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Alert</th>
+                                <th>Condition</th>
+                                <th>Severity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>High error rate</td>
+                                <td>&gt;5% of requests return 5xx for 5 min</td>
+                                <td>Critical</td>
+                            </tr>
+                            <tr>
+                                <td>Slow responses</td>
+                                <td>p95 latency &gt; 500ms for 5 min</td>
+                                <td>Warning</td>
+                            </tr>
+                            <tr>
+                                <td>Ollama unhealthy</td>
+                                <td>Health check reports unhealthy for 2 min</td>
+                                <td>Warning</td>
+                            </tr>
+                            <tr>
+                                <td>Disk space low</td>
+                                <td>&lt;20% free on /opt/volo</td>
+                                <td>Warning</td>
+                            </tr>
+                            <tr>
+                                <td>Rate limit spike</td>
+                                <td>&gt;100 rate-limited requests in 1 min</td>
+                                <td>Info</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Alert</th>
-                    <th>Condition</th>
-                    <th>Severity</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>API Down</td>
-                    <td>/health returns non-200 for > 1 min</td>
-                    <td>Critical</td>
-                </tr>
-                <tr>
-                    <td>High Error Rate</td>
-                    <td>5xx rate > 5% for 5 min</td>
-                    <td>High</td>
-                </tr>
-                <tr>
-                    <td>High Latency</td>
-                    <td>P95 > 2s for 5 min</td>
-                    <td>Medium</td>
-                </tr>
-                <tr>
-                    <td>Rate Limit Spike</td>
-                    <td>> 100 hits in 5 min</td>
-                    <td>Medium</td>
-                </tr>
-                <tr>
-                    <td>Ollama Down</td>
-                    <td>Error rate 100% for 2 min</td>
-                    <td>Low</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <a href="../index.html" class="back-link">← Back to docs</a>
-
+                <a href="../index.html" class="back-link">← Back to docs</a>
+            </div>
+        </div>
     </div>
+
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+                primaryColor: '#313338',
+                primaryTextColor: '#f2f3f5',
+                primaryBorderColor: '#3f4147',
+                lineColor: '#949ba4',
+                secondaryColor: '#2b2d31',
+                tertiaryColor: '#1e1f22'
+            }
+        });
+    </script>
 </body>
 
 </html>

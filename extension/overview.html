@@ -1,115 +1,136 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Extension Overview — Volo Docs</title>
+    <title>Extension Overview — Volo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        :root {
+            --bg: #1e1f22;
+            --sidebar-bg: #2b2d31;
+            --surface: #313338;
+            --accent: #0ea5e9;
+            --accent-hover: #0284c7;
+            --accent-soft: rgba(14, 165, 233, 0.08);
+            --text: #f2f3f5;
+            --text-secondary: #dbdee1;
+            --text-muted: #949ba4;
+            --text-dim: #6d6f78;
+            --border: #3f4147;
+            --green: #57f287;
+            --yellow: #fee75c;
+            --red: #ed4245;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+            --radius: 6px;
         }
 
-        :root {
-            --bg: #F8FBFD;
-            --surface: #FFFFFF;
-            --border: #E2E8F0;
-            --text: #1E293B;
-            --text-muted: #64748B;
-            --accent: #0EA5E9;
-            --accent-hover: #0284C7;
-            --teal: #14B8A6;
-            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --radius: 12px;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: var(--font-sans);
+            font-family: var(--sans);
             background: var(--bg);
-            color: var(--text);
-            line-height: 1.7;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container {
+        .content {
             max-width: 900px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
+            padding: 40px 48px 96px;
         }
 
-        .breadcrumb {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 2rem;
-        }
-
-        .breadcrumb a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        .breadcrumb a:hover {
-            text-decoration: underline;
+        .eyebrow {
+            font-family: var(--mono);
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 12px;
         }
 
         h1 {
-            font-family: var(--font-serif);
-            font-size: 2.2rem;
+            font-family: var(--sans);
             font-weight: 700;
-            margin-bottom: 1.5rem;
+            font-size: 32px;
+            line-height: 1.2;
+            color: var(--text);
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
         }
 
-        h2 {
-            font-family: var(--font-serif);
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin: 2.5rem 0 1rem;
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 0.5rem;
+        .subtitle {
+            font-size: 16px;
+            color: var(--text-muted);
+            max-width: 680px;
+            margin-bottom: 48px;
         }
 
-        h3 {
-            font-family: var(--font-serif);
-            font-size: 1.2rem;
+        section {
+            margin-bottom: 56px;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+            margin-bottom: 8px;
+        }
+
+        .sec-head .num {
+            font-family: var(--mono);
+            font-size: 12px;
+            background: var(--surface);
+            color: var(--text);
+            padding: 3px 9px;
+            border-radius: 8px;
+        }
+
+        .sec-head h2 {
+            font-size: 20px;
             font-weight: 600;
-            margin: 1.5rem 0 0.75rem;
+            color: var(--text);
         }
 
-        p {
-            margin-bottom: 1rem;
+        .sec-intro {
+            font-size: 14px;
+            color: var(--text-muted);
+            max-width: 680px;
+            margin-bottom: 20px;
+            line-height: 1.7;
         }
 
-        ul {
-            margin: 0.5rem 0 1rem 1.5rem;
+        .diagram {
+            margin-bottom: 24px;
+            overflow-x: auto;
         }
 
-        li {
-            margin-bottom: 0.3rem;
-        }
-
-        code {
-            font-family: var(--font-mono);
-            font-size: 0.85em;
-            background: #F1F5F9;
-            padding: 0.15em 0.4em;
-            border-radius: 4px;
+        .diagram pre.mermaid,
+        pre.mermaid {
+            background: none;
+            border: none;
+            padding: 0;
         }
 
         pre {
-            background: #1E293B;
-            color: #E2E8F0;
-            padding: 1.25rem;
-            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
             overflow-x: auto;
-            margin: 1rem 0;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            line-height: 1.6;
+            margin: 16px 0;
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-secondary);
         }
 
         pre code {
@@ -119,371 +140,542 @@
         }
 
         .kw {
-            color: #7DD3FC;
+            color: var(--accent);
         }
 
         .str {
-            color: #86EFAC;
+            color: var(--green);
         }
 
         .cm {
-            color: #94A3B8;
+            color: var(--text-dim);
+        }
+
+        .fn {
+            color: #e5c07b;
+        }
+
+        code {
+            font-family: var(--mono);
+            font-size: 13px;
+            background: var(--surface);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--text);
+        }
+
+        p {
+            margin-bottom: 14px;
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.7;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.85rem;
-        }
-
-        th,
-        td {
-            padding: 0.5rem 0.7rem;
-            border: 1px solid var(--border);
-            text-align: left;
+            margin: 16px 0;
+            font-size: 14px;
         }
 
         th {
-            background: #F1F5F9;
-            font-weight: 600;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-top: 3rem;
-            padding: 0.6rem 1.2rem;
-            background: var(--accent);
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-size: 0.9rem;
-        }
-
-        .back-link:hover {
-            background: var(--accent-hover);
-        }
-
-        .diagram {
-            margin: 1.5rem 0;
-            padding: 1.5rem;
+            text-align: left;
+            padding: 10px 16px;
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
+            color: var(--text);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
         }
 
-        .layer-box {
-            border: 2px solid var(--accent);
-            border-radius: 8px;
-            padding: 1rem 1.25rem;
-            margin: 0.5rem 0;
-            background: #F0F9FF;
-        }
-
-        .layer-box.teal {
-            border-color: var(--teal);
-            background: #F0FDFA;
-        }
-
-        .layer-box.purple {
-            border-color: #8B5CF6;
-            background: #FAF5FF;
-        }
-
-        .layer-box-title {
-            font-weight: 700;
-            font-size: 0.9rem;
-            color: var(--accent);
-            margin-bottom: 0.4rem;
-        }
-
-        .layer-box.teal .layer-box-title {
-            color: var(--teal);
-        }
-
-        .layer-box.purple .layer-box-title {
-            color: #8B5CF6;
-        }
-
-        .layer-box-content {
-            font-size: 0.85rem;
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
             color: var(--text-muted);
         }
 
-        .arrow-down {
-            text-align: center;
-            font-size: 1.2rem;
-            color: var(--text-muted);
-            margin: 0.25rem 0;
+        tr:hover td {
+            background: var(--accent-soft);
         }
 
         .stat-row {
             display: flex;
-            gap: 1rem;
+            gap: 16px;
             flex-wrap: wrap;
-            margin: 1rem 0;
+            margin: 20px 0 32px;
         }
 
         .stat-box {
-            background: var(--surface);
+            background: var(--sidebar-bg);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 1rem 1.25rem;
+            border-radius: var(--radius);
+            padding: 16px 20px;
             text-align: center;
             flex: 1;
             min-width: 120px;
         }
 
         .stat-num {
-            font-size: 1.8rem;
+            font-size: 28px;
             font-weight: 700;
-            color: var(--teal);
+            color: var(--accent);
+            font-family: var(--mono);
         }
 
         .stat-label {
-            font-size: 0.8rem;
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 4px;
+            font-family: var(--mono);
+        }
+
+        /* ——— Layout ——— */
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ——— Sidebar ——— */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            padding: 20px 0;
+            z-index: 50;
+        }
+
+        .sidebar-logo {
+            padding: 0 20px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .sidebar-logo .dot {
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .sidebar-logo span {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .sidebar-logo .ver {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--mono);
+            margin-left: auto;
+        }
+
+        .sidebar-section {
+            padding: 12px 12px 4px;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            padding: 0 8px 8px;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 6px 12px;
+            margin: 1px 0;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
             color: var(--text-muted);
-            margin-top: 0.25rem;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-link:hover {
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+
+        .sidebar-link.active {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        /* ——— Main ——— */
+        .main {
+            margin-left: 260px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* ——— Top Bar ——— */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            padding: 0 32px;
+            gap: 16px;
+        }
+
+        .topbar-breadcrumb {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .topbar-breadcrumb a {
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .topbar-breadcrumb a:hover {
+            color: var(--text);
+        }
+
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar-right a {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .topbar-right a:hover {
+            color: var(--text);
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main {
+                margin-left: 0;
+            }
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
-
-        <nav class="breadcrumb">
-            <a href="../index.html">Volo Docs</a> / <a href="../index.html#extension">Extension</a> / Overview
-        </nav>
-
-        <h1>Extension Overview</h1>
-
-        <p>Chromium browser extension for voice-activated browsing. Say "Hey Volo" followed by a command to search, navigate, open sites, and control your browser.</p>
-
-        <div class="stat-row">
-            <div class="stat-box">
-                <div class="stat-num">41</div>
-                <div class="stat-label">Tests (Vitest)</div>
+    <div class="layout">
+        <aside class="sidebar">
+            <a href="../index.html" class="sidebar-logo">
+                <span class="dot"></span>
+                <span>Volo</span>
+                <span class="ver">v0.1.0</span>
+            </a>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Getting Started</div>
+                <a href="../index.html" class="sidebar-link">Overview</a>
+                <a href="../spec.html" class="sidebar-link">Project Spec</a>
+                <a href="../decisions.html" class="sidebar-link">Architecture Decisions</a>
             </div>
-            <div class="stat-box">
-                <div class="stat-num">3</div>
-                <div class="stat-label">Execution Contexts</div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">API</div>
+                <a href="../api/architecture.html" class="sidebar-link">Architecture</a>
+                <a href="../api/reference.html" class="sidebar-link">Endpoints</a>
+                <a href="../api/database.html" class="sidebar-link">Database Schema</a>
+                <a href="../api/auth.html" class="sidebar-link">Authentication</a>
+                <a href="../api/intent-parser.html" class="sidebar-link">Intent Parser</a>
+                <a href="../api/testing.html" class="sidebar-link">Testing</a>
+                <a href="../api/deployment.html" class="sidebar-link">Deployment</a>
+                <a href="../api/observability.html" class="sidebar-link">Observability</a>
             </div>
-            <div class="stat-box">
-                <div class="stat-num" style="color:var(--accent);">V3</div>
-                <div class="stat-label">Manifest Version</div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Clients</div>
+                <a href="../extension/overview.html" class="sidebar-link active">Browser Extension</a>
+                <a href="../desktop/overview.html" class="sidebar-link">Desktop App</a>
             </div>
-        </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">ML</div>
+                <a href="../model/overview.html" class="sidebar-link">Training Pipeline</a>
+            </div>
+        </aside>
+        <div class="main">
+            <div class="topbar">
+                <div class="topbar-breadcrumb"><a href="../index.html">Docs</a> / Browser Extension</div>
+                <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
+            </div>
+            <div class="content">
 
-        <h2>Architecture</h2>
+                <div class="eyebrow">Browser Extension</div>
+                <h1>Extension Architecture</h1>
+                <p class="subtitle">Chromium extension (Chrome/Edge/Opera) with voice-activated browsing. Manifest V3. Offline-first — commands execute locally without the backend.</p>
 
-        <p>The extension has three execution contexts that communicate via Chrome's messaging API:</p>
-
-        <div class="diagram">
-            <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-                <div class="layer-box" style="flex:1;min-width:200px;">
-                    <div class="layer-box-title">Service Worker (background)</div>
-                    <div class="layer-box-content">
-                        • Command execution<br>
-                        • Tab control<br>
-                        • Badge state<br>
-                        • Keyboard shortcut
+                <div class="stat-row">
+                    <div class="stat-box">
+                        <div class="stat-num">41</div>
+                        <div class="stat-label">Tests</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num">3</div>
+                        <div class="stat-label">Contexts</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" style="color:var(--green);">V3</div>
+                        <div class="stat-label">Manifest</div>
                     </div>
                 </div>
-                <div class="layer-box teal" style="flex:1;min-width:200px;">
-                    <div class="layer-box-title">Content Script (per tab)</div>
-                    <div class="layer-box-content">
-                        • Web Speech API<br>
-                        • Wake word detect<br>
-                        • Overlay UI<br>
-                        • Scroll commands
+
+                <!-- Section 1: Architecture -->
+                <section>
+                    <div class="sec-head"><span class="num">01</span>
+                        <h2>Architecture</h2>
                     </div>
-                </div>
-                <div class="layer-box purple" style="flex:1;min-width:200px;">
-                    <div class="layer-box-title">Popup (React)</div>
-                    <div class="layer-box-content">
-                        • Status display<br>
-                        • Mic toggle<br>
-                        • Quick help
+                    <p class="sec-intro">Three execution contexts communicate via Chrome's messaging API.</p>
+
+                    <div class="diagram">
+                        <pre class="mermaid">
+graph TD
+    CS["🎤 Content Script<br/><i>Web Speech API · Wake word · Overlay</i>"]
+    SW["⚙️ Service Worker<br/><i>Command execution · Tab control · Badge</i>"]
+    Popup["💬 Popup (React)<br/><i>Status · Mic toggle · Help</i>"]
+
+    CS -->|"COMMAND_DETECTED"| SW
+    CS -->|"VOICE_STATE_CHANGED"| SW
+    Popup -->|"GET_STATE"| SW
+    Popup -->|"SET_MIC_MODE"| SW
+    SW -->|"EXECUTE_COMMAND"| CS
+    SW -->|"ACTIVATE_LISTENING"| CS
+            </pre>
                     </div>
-                </div>
+                </section>
+
+                <!-- Section 2: Voice Flow -->
+                <section>
+                    <div class="sec-head"><span class="num">02</span>
+                        <h2>Voice Command Flow</h2>
+                    </div>
+                    <p class="sec-intro">From microphone activation to command execution.</p>
+
+                    <div class="diagram">
+                        <pre class="mermaid">
+graph LR
+    Mic["🎤 Mic active"] -->|"listening"| WW{"Wake word<br/>detected?"}
+    WW -->|"No"| Mic
+    WW -->|"Yes"| Acc["Accumulate<br/>command"]
+    Acc -->|"2s silence"| Parse["Parse intent"]
+    Parse --> Exec["Execute locally<br/><i>~1ms</i>"]
+    Exec -.->|"background"| API["Send to API<br/><i>history</i>"]
+            </pre>
+                    </div>
+                </section>
+
+                <!-- Section 3: Messages -->
+                <section>
+                    <div class="sec-head"><span class="num">03</span>
+                        <h2>Message Types</h2>
+                    </div>
+                    <p class="sec-intro">Chrome runtime messaging between contexts.</p>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Message</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>VOICE_STATE_CHANGED</code></td>
+                                <td>Content</td>
+                                <td>Background</td>
+                                <td>Update badge icon</td>
+                            </tr>
+                            <tr>
+                                <td><code>COMMAND_DETECTED</code></td>
+                                <td>Content</td>
+                                <td>Background</td>
+                                <td>Process command</td>
+                            </tr>
+                            <tr>
+                                <td><code>GET_STATE</code></td>
+                                <td>Popup</td>
+                                <td>Background</td>
+                                <td>Get current state</td>
+                            </tr>
+                            <tr>
+                                <td><code>SET_MIC_MODE</code></td>
+                                <td>Popup</td>
+                                <td>Background → All tabs</td>
+                                <td>Change listening mode</td>
+                            </tr>
+                            <tr>
+                                <td><code>ACTIVATE_LISTENING</code></td>
+                                <td>Popup/Shortcut</td>
+                                <td>Background → All tabs</td>
+                                <td>Start voice capture</td>
+                            </tr>
+                            <tr>
+                                <td><code>EXECUTE_COMMAND</code></td>
+                                <td>Background</td>
+                                <td>Content</td>
+                                <td>Scroll commands</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Section 4: Commands -->
+                <section>
+                    <div class="sec-head"><span class="num">04</span>
+                        <h2>Supported Commands</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>You say</th>
+                                <th>What happens</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>"Hey Volo, search [query]"</td>
+                                <td>Google search</td>
+                            </tr>
+                            <tr>
+                                <td>"Hey Volo, open [site]"</td>
+                                <td>Navigate to site</td>
+                            </tr>
+                            <tr>
+                                <td>"Hey Volo, open YouTube [query]"</td>
+                                <td>YouTube search</td>
+                            </tr>
+                            <tr>
+                                <td>"Hey Volo, open YouTube play [query]"</td>
+                                <td>YouTube search + autoplay first result</td>
+                            </tr>
+                            <tr>
+                                <td>"Hey Volo, go back / forward"</td>
+                                <td>Browser navigation</td>
+                            </tr>
+                            <tr>
+                                <td>"Hey Volo, close tab / new tab"</td>
+                                <td>Tab management</td>
+                            </tr>
+                            <tr>
+                                <td>"Hey Volo, scroll down / up"</td>
+                                <td>Page scrolling</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Section 5: Tech Stack -->
+                <section>
+                    <div class="sec-head"><span class="num">05</span>
+                        <h2>Tech Stack</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Layer</th>
+                                <th>Choice</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>UI</td>
+                                <td>React 19 + TypeScript</td>
+                            </tr>
+                            <tr>
+                                <td>Bundler</td>
+                                <td>Vite</td>
+                            </tr>
+                            <tr>
+                                <td>Styling</td>
+                                <td>Tailwind CSS</td>
+                            </tr>
+                            <tr>
+                                <td>State</td>
+                                <td>Zustand</td>
+                            </tr>
+                            <tr>
+                                <td>Voice</td>
+                                <td>Web Speech API</td>
+                            </tr>
+                            <tr>
+                                <td>Manifest</td>
+                                <td>V3 (service worker + content scripts)</td>
+                            </tr>
+                            <tr>
+                                <td>Testing</td>
+                                <td>Vitest (41 tests)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Section 6: Testing -->
+                <section>
+                    <div class="sec-head"><span class="num">06</span>
+                        <h2>Tests</h2>
+                    </div>
+                    <p class="sec-intro">41 tests covering wake word detection, command parsing, and URL building.</p>
+                    <pre><code><span class="cm"># Run tests</span>
+npm test
+
+<span class="cm"># Watch mode</span>
+npm run test:watch</code></pre>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Tests</th>
+                                <th>Coverage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Wake word detection</td>
+                                <td>8</td>
+                                <td>Start, middle, case, partial, whitespace</td>
+                            </tr>
+                            <tr>
+                                <td>Command parsing</td>
+                                <td>27</td>
+                                <td>Search, navigate, open+search, play, browser control</td>
+                            </tr>
+                            <tr>
+                                <td>URL building</td>
+                                <td>6</td>
+                                <td>Query encoding, site templates, fallback</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
             </div>
-            <div class="arrow-down">↕ chrome.runtime messaging</div>
         </div>
-
-        <h2>Content Script Lifecycle</h2>
-
-        <div class="diagram">
-            <div style="display:flex;flex-direction:column;gap:0.5rem;">
-                <div style="display:flex;align-items:center;gap:0.75rem;">
-                    <div style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">1</div>
-                    <div style="font-size:0.9rem;">Page loads → <code>init()</code> → check mic mode from storage</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:0.75rem;">
-                    <div style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">2</div>
-                    <div style="font-size:0.9rem;">If "always": <code>startListening()</code> | If "once": wait for ACTIVATE message | If "off": do nothing</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:0.75rem;">
-                    <div style="width:28px;height:28px;border-radius:50%;background:var(--teal);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">3</div>
-                    <div style="font-size:0.9rem;">Listening loop: <code>recognition.onresult</code> → check for wake word</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:0.75rem;">
-                    <div style="width:28px;height:28px;border-radius:50%;background:var(--teal);color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">4</div>
-                    <div style="font-size:0.9rem;">Wake word found → show overlay → start silence timer → accumulate command</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:0.75rem;">
-                    <div style="width:28px;height:28px;border-radius:50%;background:#8B5CF6;color:white;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;">5</div>
-                    <div style="font-size:0.9rem;">On final result OR 2s silence → <code>processCommand()</code> → send to background</div>
-                </div>
-            </div>
-        </div>
-
-        <h2>Message Types</h2>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Message</th>
-                    <th>From</th>
-                    <th>To</th>
-                    <th>Purpose</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><code>VOICE_STATE_CHANGED</code></td>
-                    <td>Content</td>
-                    <td>Background</td>
-                    <td>Update badge</td>
-                </tr>
-                <tr>
-                    <td><code>COMMAND_DETECTED</code></td>
-                    <td>Content</td>
-                    <td>Background</td>
-                    <td>Process command</td>
-                </tr>
-                <tr>
-                    <td><code>GET_STATE</code></td>
-                    <td>Popup</td>
-                    <td>Background</td>
-                    <td>Get current state</td>
-                </tr>
-                <tr>
-                    <td><code>SET_MIC_MODE</code></td>
-                    <td>Popup</td>
-                    <td>Background → All tabs</td>
-                    <td>Change listening mode</td>
-                </tr>
-                <tr>
-                    <td><code>ACTIVATE_LISTENING</code></td>
-                    <td>Popup/Shortcut</td>
-                    <td>Background → All tabs</td>
-                    <td>Start voice</td>
-                </tr>
-                <tr>
-                    <td><code>EXECUTE_COMMAND</code></td>
-                    <td>Background</td>
-                    <td>Content</td>
-                    <td>Scroll commands</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <h2>Supported Commands</h2>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>You say</th>
-                    <th>What happens</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>"Hey Volo, search [query]"</td>
-                    <td>Google search</td>
-                </tr>
-                <tr>
-                    <td>"Hey Volo, open [site]"</td>
-                    <td>Navigate to site</td>
-                </tr>
-                <tr>
-                    <td>"Hey Volo, open YouTube [query]"</td>
-                    <td>YouTube search</td>
-                </tr>
-                <tr>
-                    <td>"Hey Volo, open YouTube play [query]"</td>
-                    <td>YouTube search + autoplay</td>
-                </tr>
-                <tr>
-                    <td>"Hey Volo, go back"</td>
-                    <td>Browser back</td>
-                </tr>
-                <tr>
-                    <td>"Hey Volo, close tab"</td>
-                    <td>Close current tab</td>
-                </tr>
-                <tr>
-                    <td>"Hey Volo, new tab"</td>
-                    <td>Open new tab</td>
-                </tr>
-                <tr>
-                    <td>"Hey Volo, scroll down/up"</td>
-                    <td>Scroll page</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <h2>Testing (41 tests)</h2>
-
-        <pre><code>npm test             <span class="cm"># Single run</span>
-npm run test:watch   <span class="cm"># Watch mode</span></code></pre>
-
-        <h3>Wake Word Detection (8 tests)</h3>
-        <p>Detects at start, in middle, case insensitive, absent, partial match, extracts command, handles whitespace.</p>
-
-        <h3>Command Parsing (27 tests)</h3>
-        <p>Search (5), Navigate (6), Open+search (3), Open+play (2), Browser control (8), Case insensitivity (2), URL building (6).</p>
-
-        <h2>Tech Stack</h2>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Layer</th>
-                    <th>Choice</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>UI</td>
-                    <td>React 19 + TypeScript</td>
-                </tr>
-                <tr>
-                    <td>Bundler</td>
-                    <td>Vite</td>
-                </tr>
-                <tr>
-                    <td>Styling</td>
-                    <td>Tailwind CSS</td>
-                </tr>
-                <tr>
-                    <td>State</td>
-                    <td>Zustand</td>
-                </tr>
-                <tr>
-                    <td>Voice</td>
-                    <td>Web Speech API</td>
-                </tr>
-                <tr>
-                    <td>Manifest</td>
-                    <td>V3 (service worker, content scripts)</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <a href="../index.html" class="back-link">← Back to docs</a>
-
     </div>
+    </div>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+</script>
 </body>
 
 </html>

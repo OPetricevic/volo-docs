@@ -1,11 +1,34 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Architecture Decisions — Volo Docs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg: #1e1f22;
+            --sidebar-bg: #2b2d31;
+            --surface: #313338;
+            --accent: #0ea5e9;
+            --accent-hover: #0284c7;
+            --accent-soft: rgba(14, 165, 233, 0.08);
+            --text: #f2f3f5;
+            --text-secondary: #dbdee1;
+            --text-muted: #949ba4;
+            --text-dim: #6d6f78;
+            --border: #3f4147;
+            --green: #57f287;
+            --yellow: #fee75c;
+            --red: #ed4245;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+            --radius: 6px;
+        }
+
         *,
         *::before,
         *::after {
@@ -14,99 +37,66 @@
             padding: 0;
         }
 
-        :root {
-            --bg: #F8FBFD;
-            --surface: #FFFFFF;
-            --border: #E2E8F0;
-            --text: #1E293B;
-            --text-muted: #64748B;
-            --accent: #0EA5E9;
-            --accent-hover: #0284C7;
-            --teal: #14B8A6;
-            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-            --radius: 12px;
-        }
-
         body {
-            font-family: var(--font-sans);
+            font-family: var(--sans);
             background: var(--bg);
-            color: var(--text);
-            line-height: 1.7;
-        }
-
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
-        }
-
-        .breadcrumb {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 2rem;
-        }
-
-        .breadcrumb a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        .breadcrumb a:hover {
-            text-decoration: underline;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
 
         h1 {
-            font-family: var(--font-serif);
-            font-size: 2.2rem;
+            font-family: var(--sans);
+            font-size: 32px;
             font-weight: 700;
-            margin-bottom: 1.5rem;
             color: var(--text);
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
         }
 
         h2 {
-            font-family: var(--font-serif);
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin: 2.5rem 0 1rem;
+            font-size: 20px;
+            font-weight: 600;
             color: var(--text);
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 0.5rem;
+            margin: 40px 0 16px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
         }
 
         h3 {
-            font-family: var(--font-serif);
-            font-size: 1.2rem;
+            font-size: 16px;
             font-weight: 600;
-            margin: 1.5rem 0 0.75rem;
             color: var(--text);
+            margin: 24px 0 12px;
         }
 
         p {
-            margin-bottom: 1rem;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.7;
         }
 
         code {
-            font-family: var(--font-mono);
-            font-size: 0.85em;
-            background: #F1F5F9;
-            padding: 0.15em 0.4em;
+            font-family: var(--mono);
+            font-size: 13px;
+            background: var(--surface);
+            padding: 2px 6px;
             border-radius: 4px;
-            color: #0F172A;
+            color: var(--text);
         }
 
         pre {
-            background: #1E293B;
-            color: #E2E8F0;
-            padding: 1.25rem;
-            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
             overflow-x: auto;
-            margin: 1rem 0;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            line-height: 1.6;
+            margin: 16px 0;
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-secondary);
         }
 
         pre code {
@@ -116,160 +106,74 @@
         }
 
         .kw {
-            color: #7DD3FC;
+            color: var(--accent);
         }
 
         .str {
-            color: #86EFAC;
+            color: var(--green);
         }
 
         .cm {
-            color: #94A3B8;
+            color: var(--text-dim);
         }
 
         .fn {
-            color: #C4B5FD;
+            color: #e5c07b;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.9rem;
-        }
-
-        th,
-        td {
-            padding: 0.6rem 0.8rem;
-            border: 1px solid var(--border);
-            text-align: left;
+            margin: 16px 0;
+            font-size: 14px;
         }
 
         th {
-            background: #F1F5F9;
-            font-weight: 600;
-        }
-
-        tr:hover {
-            background: #F8FAFC;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-top: 3rem;
-            padding: 0.6rem 1.2rem;
-            background: var(--accent);
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-size: 0.9rem;
-        }
-
-        .back-link:hover {
-            background: var(--accent-hover);
-        }
-
-        .diagram {
-            margin: 1.5rem 0;
-            padding: 1.5rem;
+            text-align: left;
+            padding: 10px 16px;
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            overflow-x: auto;
+            color: var(--text);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
         }
 
-        .layer-box {
-            border: 2px solid var(--accent);
-            border-radius: 8px;
-            padding: 1rem 1.25rem;
-            margin: 0.5rem 0;
-            background: #F0F9FF;
-        }
-
-        .layer-box.teal {
-            border-color: var(--teal);
-            background: #F0FDFA;
-        }
-
-        .layer-box.dark {
-            border-color: #475569;
-            background: #F8FAFC;
-        }
-
-        .layer-box-title {
-            font-weight: 700;
-            font-size: 0.9rem;
-            color: var(--accent);
-            margin-bottom: 0.4rem;
-        }
-
-        .layer-box.teal .layer-box-title {
-            color: var(--teal);
-        }
-
-        .layer-box.dark .layer-box-title {
-            color: #475569;
-        }
-
-        .layer-box-content {
-            font-size: 0.85rem;
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
             color: var(--text-muted);
         }
 
-        .arrow-down {
-            text-align: center;
-            font-size: 1.5rem;
-            color: var(--accent);
-            margin: 0.25rem 0;
+        tr:hover td {
+            background: var(--accent-soft);
         }
 
-        .flow-row {
-            display: flex;
-            gap: 1rem;
-            align-items: center;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin: 1rem 0;
+        .diagram {
+            margin-bottom: 24px;
+            overflow-x: auto;
         }
 
-        .flow-box {
-            border: 2px solid var(--border);
-            border-radius: 8px;
-            padding: 0.75rem 1rem;
-            background: var(--surface);
-            text-align: center;
-            font-size: 0.85rem;
-            font-weight: 600;
-            min-width: 100px;
-        }
-
-        .flow-box.accent {
-            border-color: var(--accent);
-            color: var(--accent);
-        }
-
-        .flow-box.teal {
-            border-color: var(--teal);
-            color: var(--teal);
-        }
-
-        .flow-arrow {
-            color: var(--accent);
-            font-size: 1.2rem;
+        .diagram pre.mermaid,
+        pre.mermaid {
+            background: none;
+            border: none;
+            padding: 0;
         }
 
         ul,
         ol {
-            margin: 0.5rem 0 1rem 1.5rem;
+            margin: 8px 0 16px 24px;
+            font-size: 14px;
+            color: var(--text-muted);
         }
 
         li {
-            margin-bottom: 0.3rem;
+            margin-bottom: 6px;
+            line-height: 1.7;
         }
 
         .decision-section {
-            margin-bottom: 2rem;
-            padding: 1.5rem;
+            margin-bottom: 24px;
+            padding: 20px 24px;
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius);
@@ -279,276 +183,463 @@
             margin-top: 0;
             color: var(--accent);
         }
+
+        /* ——— Layout ——— */
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ——— Sidebar ——— */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            padding: 20px 0;
+            z-index: 50;
+        }
+
+        .sidebar-logo {
+            padding: 0 20px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .sidebar-logo .dot {
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .sidebar-logo span {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .sidebar-logo .ver {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--mono);
+            margin-left: auto;
+        }
+
+        .sidebar-section {
+            padding: 12px 12px 4px;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            padding: 0 8px 8px;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 6px 12px;
+            margin: 1px 0;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-link:hover {
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+
+        .sidebar-link.active {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        /* ——— Main ——— */
+        .main {
+            margin-left: 260px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* ——— Top Bar ——— */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            padding: 0 32px;
+            gap: 16px;
+        }
+
+        .topbar-breadcrumb {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .topbar-breadcrumb a {
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .topbar-breadcrumb a:hover {
+            color: var(--text);
+        }
+
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar-right a {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .topbar-right a:hover {
+            color: var(--text);
+        }
+
+        .content {
+            max-width: 900px;
+            padding: 40px 48px 96px;
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main {
+                margin-left: 0;
+            }
+        }
     </style>
 </head>
 
 <body>
-    <div class="container">
+    <div class="layout">
+        <aside class="sidebar">
+            <a href="index.html" class="sidebar-logo">
+                <span class="dot"></span>
+                <span>Volo</span>
+                <span class="ver">v0.1.0</span>
+            </a>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Getting Started</div>
+                <a href="index.html" class="sidebar-link">Overview</a>
+                <a href="spec.html" class="sidebar-link">Project Spec</a>
+                <a href="decisions.html" class="sidebar-link active">Architecture Decisions</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">API</div>
+                <a href="api/architecture.html" class="sidebar-link">Architecture</a>
+                <a href="api/reference.html" class="sidebar-link">Endpoints</a>
+                <a href="api/database.html" class="sidebar-link">Database Schema</a>
+                <a href="api/auth.html" class="sidebar-link">Authentication</a>
+                <a href="api/intent-parser.html" class="sidebar-link">Intent Parser</a>
+                <a href="api/testing.html" class="sidebar-link">Testing</a>
+                <a href="api/deployment.html" class="sidebar-link">Deployment</a>
+                <a href="api/observability.html" class="sidebar-link">Observability</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Clients</div>
+                <a href="extension/overview.html" class="sidebar-link">Browser Extension</a>
+                <a href="desktop/overview.html" class="sidebar-link">Desktop App</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">ML</div>
+                <a href="model/overview.html" class="sidebar-link">Training Pipeline</a>
+            </div>
+        </aside>
+        <div class="main">
+            <div class="topbar">
+                <div class="topbar-breadcrumb"><a href="index.html">Docs</a> / Architecture Decisions</div>
+                <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
+            </div>
+            <div class="content">
 
-        <nav class="breadcrumb">
-            <a href="index.html">← Docs</a> / Architecture Decisions
-        </nav>
+                <h1>Architecture Decisions</h1>
 
-        <h1>Architecture Decisions</h1>
+                <p>A log of every significant technical decision made in this project, with reasoning. Reference this when picking the project back up to understand <em>why</em> things are the way they are.</p>
 
-        <p>A log of every significant technical decision made in this project, with reasoning. Reference this when picking the project back up to understand <em>why</em> things are the way they are.</p>
+                <h2>1. Hybrid Intent Parser (Rule-Based + ML)</h2>
 
-        <h2>1. Hybrid Intent Parser (Rule-Based + ML)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Use a rule-based parser as the fast path (~1ms), fall back to DistilBERT ONNX (~8ms) when confidence &lt; 0.80.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Use a rule-based parser as the fast path (~1ms), fall back to DistilBERT ONNX (~8ms) when confidence &lt; 0.80.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Rule-based handles 80%+ of commands perfectly (they follow predictable patterns)</li>
+                        <li>ML model only fires on ambiguous/novel inputs (saves compute)</li>
+                        <li>User gets instant response for common commands (no network round-trip to model)</li>
+                        <li>If the model is unavailable, everything still works</li>
+                    </ul>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Rule-based handles 80%+ of commands perfectly (they follow predictable patterns)</li>
-                <li>ML model only fires on ambiguous/novel inputs (saves compute)</li>
-                <li>User gets instant response for common commands (no network round-trip to model)</li>
-                <li>If the model is unavailable, everything still works</li>
-            </ul>
+                    <h3>Alternatives Considered</h3>
+                    <ul>
+                        <li><strong>LLM for everything</strong> — too slow, too expensive, overkill for "open youtube"</li>
+                        <li><strong>Rule-based only</strong> — can't handle "find that thing from yesterday"</li>
+                        <li><strong>ML only</strong> — unnecessary latency for simple commands</li>
+                    </ul>
+                </div>
 
-            <h3>Alternatives Considered</h3>
-            <ul>
-                <li><strong>LLM for everything</strong> — too slow, too expensive, overkill for "open youtube"</li>
-                <li><strong>Rule-based only</strong> — can't handle "find that thing from yesterday"</li>
-                <li><strong>ML only</strong> — unnecessary latency for simple commands</li>
-            </ul>
-        </div>
+                <h2>2. DistilBERT (not GPT, not TinyBERT)</h2>
 
-        <h2>2. DistilBERT (not GPT, not TinyBERT)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Fine-tune DistilBERT (67M params) for intent classification.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Fine-tune DistilBERT (67M params) for intent classification.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Small enough for CPU inference in ~8ms</li>
+                        <li>Large enough for 92-96% accuracy on 5 intents</li>
+                        <li>Well-documented, MIT licensed, good for thesis citations</li>
+                        <li>ONNX export is straightforward</li>
+                        <li>No GPU required anywhere in the pipeline</li>
+                    </ul>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Small enough for CPU inference in ~8ms</li>
-                <li>Large enough for 92-96% accuracy on 5 intents</li>
-                <li>Well-documented, MIT licensed, good for thesis citations</li>
-                <li>ONNX export is straightforward</li>
-                <li>No GPU required anywhere in the pipeline</li>
-            </ul>
+                    <h3>Alternatives Considered</h3>
+                    <ul>
+                        <li><strong>GPT-4o-mini API</strong> — costs money, needs internet, overkill</li>
+                        <li><strong>TinyBERT (14M params)</strong> — accuracy drops too much</li>
+                        <li><strong>Phi-3 (3.8B params)</strong> — needs 4GB+ RAM, too heavy for classification</li>
+                    </ul>
+                </div>
 
-            <h3>Alternatives Considered</h3>
-            <ul>
-                <li><strong>GPT-4o-mini API</strong> — costs money, needs internet, overkill</li>
-                <li><strong>TinyBERT (14M params)</strong> — accuracy drops too much</li>
-                <li><strong>Phi-3 (3.8B params)</strong> — needs 4GB+ RAM, too heavy for classification</li>
-            </ul>
-        </div>
+                <h2>3. Ollama + Gemma for Chat (not the same model)</h2>
 
-        <h2>3. Ollama + Gemma for Chat (not the same model)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Use Ollama running Gemma 2B locally for the chat/history query feature. Separate from the intent classifier.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Use Ollama running Gemma 2B locally for the chat/history query feature. Separate from the intent classifier.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Chat requires <em>generating</em> natural language responses (classification can't do this)</li>
+                        <li>Gemma 2B is small enough to run on CPU (~2.3GB)</li>
+                        <li>Ollama manages the model lifecycle (download, serve, memory)</li>
+                        <li>Runs locally — no API costs, no internet dependency, privacy-first</li>
+                        <li>Optional component — app works without it (just no chat)</li>
+                    </ul>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Chat requires <em>generating</em> natural language responses (classification can't do this)</li>
-                <li>Gemma 2B is small enough to run on CPU (~2.3GB)</li>
-                <li>Ollama manages the model lifecycle (download, serve, memory)</li>
-                <li>Runs locally — no API costs, no internet dependency, privacy-first</li>
-                <li>Optional component — app works without it (just no chat)</li>
-            </ul>
+                    <h3>Why not use Gemma for intent classification too?</h3>
+                    <ul>
+                        <li>Overkill. DistilBERT classifies in 8ms. Gemma would take 500ms+ for the same task.</li>
+                        <li>Different problems need different tools.</li>
+                    </ul>
+                </div>
 
-            <h3>Why not use Gemma for intent classification too?</h3>
-            <ul>
-                <li>Overkill. DistilBERT classifies in 8ms. Gemma would take 500ms+ for the same task.</li>
-                <li>Different problems need different tools.</li>
-            </ul>
-        </div>
+                <h2>4. PostgreSQL (not SQLite)</h2>
 
-        <h2>4. PostgreSQL (not SQLite)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Use Postgres for all persistent data, even in development.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Use Postgres for all persistent data, even in development.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Treating this as production-grade from day one (designed for 1000+ users)</li>
+                        <li>Postgres handles concurrent writes properly (SQLite doesn't)</li>
+                        <li>JSONB columns for flexible data (hour_weights, metadata)</li>
+                        <li>Proper indexing, full-text search if needed later</li>
+                        <li>Same database in dev and prod = no "works on my machine" issues</li>
+                    </ul>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Treating this as production-grade from day one (designed for 1000+ users)</li>
-                <li>Postgres handles concurrent writes properly (SQLite doesn't)</li>
-                <li>JSONB columns for flexible data (hour_weights, metadata)</li>
-                <li>Proper indexing, full-text search if needed later</li>
-                <li>Same database in dev and prod = no "works on my machine" issues</li>
-            </ul>
+                    <h3>Alternatives Considered</h3>
+                    <ul>
+                        <li><strong>SQLite</strong> — simpler, but single-writer, no concurrent access</li>
+                        <li><strong>MongoDB</strong> — overkill, no relational integrity</li>
+                    </ul>
+                </div>
 
-            <h3>Alternatives Considered</h3>
-            <ul>
-                <li><strong>SQLite</strong> — simpler, but single-writer, no concurrent access</li>
-                <li><strong>MongoDB</strong> — overkill, no relational integrity</li>
-            </ul>
-        </div>
+                <h2>5. Redis for Rate Limiting + Caching (not in-memory)</h2>
 
-        <h2>5. Redis for Rate Limiting + Caching (not in-memory)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Use Redis for rate limiting, session caching, and lookup table caching.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Use Redis for rate limiting, session caching, and lookup table caching.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Survives API restarts (in-memory counters reset on deploy)</li>
+                        <li>Sliding window rate limiting needs sorted sets (Redis is perfect for this)</li>
+                        <li>Session validation cache reduces Postgres queries by ~90%</li>
+                        <li>If we ever scale to multiple API instances, Redis is shared state</li>
+                    </ul>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Survives API restarts (in-memory counters reset on deploy)</li>
-                <li>Sliding window rate limiting needs sorted sets (Redis is perfect for this)</li>
-                <li>Session validation cache reduces Postgres queries by ~90%</li>
-                <li>If we ever scale to multiple API instances, Redis is shared state</li>
-            </ul>
+                    <h3>What Redis Stores</h3>
+                    <ul>
+                        <li>Rate limit counters (sorted sets, per user, sliding window)</li>
+                        <li>Session cache (<code>session:&lt;token_hash&gt;</code> → <code>user_id</code>, TTL = token expiry)</li>
+                        <li>Lookup tables (sites, action_types — loaded on boot)</li>
+                    </ul>
+                </div>
 
-            <h3>What Redis Stores</h3>
-            <ul>
-                <li>Rate limit counters (sorted sets, per user, sliding window)</li>
-                <li>Session cache (<code>session:&lt;token_hash&gt;</code> → <code>user_id</code>, TTL = token expiry)</li>
-                <li>Lookup tables (sites, action_types — loaded on boot)</li>
-            </ul>
-        </div>
+                <h2>6. UUIDs Generated in Go (not Postgres)</h2>
 
-        <h2>6. UUIDs Generated in Go (not Postgres)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>All UUIDs are generated in the Go service layer using <code>google/uuid</code>, not via <code>gen_random_uuid()</code> in Postgres.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>All UUIDs are generated in the Go service layer using <code>google/uuid</code>, not via <code>gen_random_uuid()</code> in Postgres.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>No dependency on <code>pgcrypto</code> extension</li>
+                        <li>Testable (can control/mock IDs in tests)</li>
+                        <li>Consistent behavior regardless of database</li>
+                        <li>The service layer owns identity creation, not the database</li>
+                    </ul>
+                </div>
 
-            <h3>Why</h3>
-            <ul>
-                <li>No dependency on <code>pgcrypto</code> extension</li>
-                <li>Testable (can control/mock IDs in tests)</li>
-                <li>Consistent behavior regardless of database</li>
-                <li>The service layer owns identity creation, not the database</li>
-            </ul>
-        </div>
+                <h2>7. Passwords in Separate Table (not in users)</h2>
 
-        <h2>7. Passwords in Separate Table (not in users)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Auth credentials live in a <code>credentials</code> table, not in <code>users</code>.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Auth credentials live in a <code>credentials</code> table, not in <code>users</code>.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Security separation — <code>users</code> table has NO secrets</li>
+                        <li>One user can have multiple auth methods (password + Google + GitHub)</li>
+                        <li>Adding a new OAuth provider = just another row, no schema change</li>
+                        <li>If credentials table is compromised, user data is still safe</li>
+                        <li>Clean separation of concerns</li>
+                    </ul>
+                </div>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Security separation — <code>users</code> table has NO secrets</li>
-                <li>One user can have multiple auth methods (password + Google + GitHub)</li>
-                <li>Adding a new OAuth provider = just another row, no schema change</li>
-                <li>If credentials table is compromised, user data is still safe</li>
-                <li>Clean separation of concerns</li>
-            </ul>
-        </div>
+                <h2>8. Offline-First Extension</h2>
 
-        <h2>8. Offline-First Extension</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>The extension always works locally, even without the backend. API is an enhancement, not a dependency.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>The extension always works locally, even without the backend. API is an enhancement, not a dependency.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Voice commands should be instant (can't wait for network)</li>
+                        <li>If the API is down, users shouldn't notice for basic commands</li>
+                        <li>History/learning is nice-to-have, not critical path</li>
+                        <li>Reduces perceived latency to near-zero</li>
+                    </ul>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Voice commands should be instant (can't wait for network)</li>
-                <li>If the API is down, users shouldn't notice for basic commands</li>
-                <li>History/learning is nice-to-have, not critical path</li>
-                <li>Reduces perceived latency to near-zero</li>
-            </ul>
+                    <h3>How It Works</h3>
+                    <ol>
+                        <li>Command detected → parse locally → execute immediately (~1ms)</li>
+                        <li>In background: send to API for history storage (fire-and-forget)</li>
+                        <li>If API is unreachable, command still worked. History is lost for that command.</li>
+                    </ol>
+                </div>
 
-            <h3>How It Works</h3>
-            <ol>
-                <li>Command detected → parse locally → execute immediately (~1ms)</li>
-                <li>In background: send to API for history storage (fire-and-forget)</li>
-                <li>If API is unreachable, command still worked. History is lost for that command.</li>
-            </ol>
-        </div>
+                <h2>9. Sentry Cloud (not self-hosted)</h2>
 
-        <h2>9. Sentry Cloud (not self-hosted)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Use Sentry's cloud service for error tracking.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Use Sentry's cloud service for error tracking.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Free tier (5K errors/month) is more than enough</li>
+                        <li>Zero maintenance — no extra container to manage</li>
+                        <li>Instant setup (just add DSN env var)</li>
+                        <li>Can switch to self-hosted later if needed (same SDK)</li>
+                    </ul>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Free tier (5K errors/month) is more than enough</li>
-                <li>Zero maintenance — no extra container to manage</li>
-                <li>Instant setup (just add DSN env var)</li>
-                <li>Can switch to self-hosted later if needed (same SDK)</li>
-            </ul>
+                    <h3>When to Reconsider</h3>
+                    <p>If error volume exceeds free tier, or if data residency requirements change.</p>
+                </div>
 
-            <h3>When to Reconsider</h3>
-            <p>If error volume exceeds free tier, or if data residency requirements change.</p>
-        </div>
+                <h2>10. Electron (not Tauri)</h2>
 
-        <h2>10. Electron (not Tauri)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Use Electron for the desktop app.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Use Electron for the desktop app.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>We need an embedded Chromium browser (BrowserView) — Electron has this built-in</li>
+                        <li>Shares React code with the extension (same UI framework)</li>
+                        <li>Proven at scale (Discord, Slack, VS Code all use it)</li>
+                        <li>Web Speech API works in Electron's Chromium renderer</li>
+                        <li>Tauri uses system webview which doesn't support Web Speech API consistently</li>
+                    </ul>
 
-            <h3>Why</h3>
-            <ul>
-                <li>We need an embedded Chromium browser (BrowserView) — Electron has this built-in</li>
-                <li>Shares React code with the extension (same UI framework)</li>
-                <li>Proven at scale (Discord, Slack, VS Code all use it)</li>
-                <li>Web Speech API works in Electron's Chromium renderer</li>
-                <li>Tauri uses system webview which doesn't support Web Speech API consistently</li>
-            </ul>
+                    <h3>Tradeoff</h3>
+                    <p>Larger binary (~80MB vs Tauri's ~5MB). Acceptable for a desktop app.</p>
+                </div>
 
-            <h3>Tradeoff</h3>
-            <p>Larger binary (~80MB vs Tauri's ~5MB). Acceptable for a desktop app.</p>
-        </div>
+                <h2>11. Ollama as Optional Installer Component</h2>
 
-        <h2>11. Ollama as Optional Installer Component</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>The NSIS installer has a single checkbox "Enable Volo AI" that downloads Ollama + Gemma during install.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>The NSIS installer has a single checkbox "Enable Volo AI" that downloads Ollama + Gemma during install.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Volo Desktop is ~80MB. Adding Ollama + model makes it ~2.5GB.</li>
+                        <li>Most users want the voice commands (small download). AI chat is a power feature.</li>
+                        <li>Users who don't check the box get a fully functional app (just no chat)</li>
+                        <li>Can always enable later from Settings</li>
+                        <li>No separate Ollama install step — it's bundled inside Volo's directory</li>
+                    </ul>
+                </div>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Volo Desktop is ~80MB. Adding Ollama + model makes it ~2.5GB.</li>
-                <li>Most users want the voice commands (small download). AI chat is a power feature.</li>
-                <li>Users who don't check the box get a fully functional app (just no chat)</li>
-                <li>Can always enable later from Settings</li>
-                <li>No separate Ollama install step — it's bundled inside Volo's directory</li>
-            </ul>
-        </div>
+                <h2>12. Single Docker Compose for Dev Environment</h2>
 
-        <h2>12. Single Docker Compose for Dev Environment</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>One <code>docker-compose.dev.yml</code> at the project root spins up everything: Postgres, Redis, Go API (hot-reload), Python ML environment (Jupyter), Ollama.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>One <code>docker-compose.dev.yml</code> at the project root spins up everything: Postgres, Redis, Go API (hot-reload), Python ML environment (Jupyter), Ollama.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>New machine? <code>docker compose up -d</code> and you're working in 2 minutes</li>
+                        <li>No "install Go, install Python, install Postgres" instructions</li>
+                        <li>Everyone gets the same versions of everything</li>
+                        <li>Works on Windows, Mac, Linux identically</li>
+                        <li>The ML training runs in a container too — no Python version conflicts</li>
+                    </ul>
+                </div>
 
-            <h3>Why</h3>
-            <ul>
-                <li>New machine? <code>docker compose up -d</code> and you're working in 2 minutes</li>
-                <li>No "install Go, install Python, install Postgres" instructions</li>
-                <li>Everyone gets the same versions of everything</li>
-                <li>Works on Windows, Mac, Linux identically</li>
-                <li>The ML training runs in a container too — no Python version conflicts</li>
-            </ul>
-        </div>
+                <h2>13. SNIPS Dataset + Custom Examples</h2>
 
-        <h2>13. SNIPS Dataset + Custom Examples</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Use the SNIPS NLU benchmark (MIT licensed) as base training data, supplemented with ~200 custom browser command examples.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Use the SNIPS NLU benchmark (MIT licensed) as base training data, supplemented with ~200 custom browser command examples.</p>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>SNIPS has relevant intents (PlayMusic, SearchCreativeWork) that map to our labels</li>
+                        <li>Well-studied in academia — good for thesis citations</li>
+                        <li>MIT licensed — no legal issues</li>
+                        <li>Custom examples cover browser-specific commands SNIPS doesn't have</li>
+                        <li>Augmentation with filler words ("um", "uh") simulates real speech recognition output</li>
+                    </ul>
+                </div>
 
-            <h3>Why</h3>
-            <ul>
-                <li>SNIPS has relevant intents (PlayMusic, SearchCreativeWork) that map to our labels</li>
-                <li>Well-studied in academia — good for thesis citations</li>
-                <li>MIT licensed — no legal issues</li>
-                <li>Custom examples cover browser-specific commands SNIPS doesn't have</li>
-                <li>Augmentation with filler words ("um", "uh") simulates real speech recognition output</li>
-            </ul>
-        </div>
+                <h2>14. Error Response Format (Dual Errors)</h2>
 
-        <h2>14. Error Response Format (Dual Errors)</h2>
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Every error response includes both a user-friendly <code>message</code> AND a detailed <code>internal_error</code> with the full error chain.</p>
 
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>Every error response includes both a user-friendly <code>message</code> AND a detailed <code>internal_error</code> with the full error chain.</p>
-
-            <pre><code>{
+                    <pre><code>{
   <span class="str">"error"</span>: {
     <span class="str">"code"</span>: <span class="str">"COMMAND_PARSE_FAILED"</span>,
     <span class="str">"message"</span>: <span class="str">"We couldn't process that command. Try again."</span>,
@@ -556,52 +647,53 @@
   }
 }</code></pre>
 
-            <h3>Why</h3>
-            <ul>
-                <li>Frontend shows <code>message</code> to the user (friendly, actionable)</li>
-                <li>Developer reads <code>internal_error</code> for debugging (exact failure point)</li>
-                <li>No need to dig through server logs for most issues</li>
-                <li>The error chain tells you exactly which layer failed</li>
-                <li>Audit log stores the full chain for historical debugging</li>
-            </ul>
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Frontend shows <code>message</code> to the user (friendly, actionable)</li>
+                        <li>Developer reads <code>internal_error</code> for debugging (exact failure point)</li>
+                        <li>No need to dig through server logs for most issues</li>
+                        <li>The error chain tells you exactly which layer failed</li>
+                        <li>Audit log stores the full chain for historical debugging</li>
+                    </ul>
+                </div>
+
+                <h2>15. Soft Deletes Everywhere</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>All deletable entities use <code>deleted_at TIMESTAMPTZ</code> instead of hard DELETE.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Audit trail — can always see what existed</li>
+                        <li>Recoverable — "oops I deleted my account" is fixable</li>
+                        <li>No FK violations — related data doesn't break</li>
+                        <li>GDPR compliance — can prove data was "deleted" (set timestamp) while keeping audit</li>
+                        <li>Queries filter with <code>WHERE deleted_at IS NULL</code> (indexed)</li>
+                    </ul>
+                </div>
+
+                <h2>16. JWT with Session Table (not stateless)</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>JWTs are stored in a <code>sessions</code> table (token hash). Validation checks the table.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li><strong>Revocable:</strong> Logout immediately invalidates the token (stateless JWTs can't do this)</li>
+                        <li><strong>Visible:</strong> Can see all active sessions, revoke specific devices</li>
+                        <li><strong>Secure:</strong> If a token is stolen, you can kill it without rotating the secret</li>
+                        <li>Redis caches the validation (fast path), Postgres is source of truth (revocation)</li>
+                    </ul>
+
+                    <h3>Tradeoff</h3>
+                    <p>Slightly slower than pure stateless JWT (Redis lookup). But revocability is non-negotiable for a real app.</p>
+                </div>
+
+            </div>
         </div>
-
-        <h2>15. Soft Deletes Everywhere</h2>
-
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>All deletable entities use <code>deleted_at TIMESTAMPTZ</code> instead of hard DELETE.</p>
-
-            <h3>Why</h3>
-            <ul>
-                <li>Audit trail — can always see what existed</li>
-                <li>Recoverable — "oops I deleted my account" is fixable</li>
-                <li>No FK violations — related data doesn't break</li>
-                <li>GDPR compliance — can prove data was "deleted" (set timestamp) while keeping audit</li>
-                <li>Queries filter with <code>WHERE deleted_at IS NULL</code> (indexed)</li>
-            </ul>
-        </div>
-
-        <h2>16. JWT with Session Table (not stateless)</h2>
-
-        <div class="decision-section">
-            <h3>Decision</h3>
-            <p>JWTs are stored in a <code>sessions</code> table (token hash). Validation checks the table.</p>
-
-            <h3>Why</h3>
-            <ul>
-                <li><strong>Revocable:</strong> Logout immediately invalidates the token (stateless JWTs can't do this)</li>
-                <li><strong>Visible:</strong> Can see all active sessions, revoke specific devices</li>
-                <li><strong>Secure:</strong> If a token is stolen, you can kill it without rotating the secret</li>
-                <li>Redis caches the validation (fast path), Postgres is source of truth (revocation)</li>
-            </ul>
-
-            <h3>Tradeoff</h3>
-            <p>Slightly slower than pure stateless JWT (Redis lookup). But revocability is non-negotiable for a real app.</p>
-        </div>
-
-        <a href="index.html" class="back-link">← Back to docs</a>
-
+    </div>
     </div>
 </body>
 

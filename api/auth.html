@@ -1,409 +1,507 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Authentication — Volo Docs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        :root {
+            --bg: #1e1f22;
+            --sidebar-bg: #2b2d31;
+            --surface: #313338;
+            --accent: #0ea5e9;
+            --accent-hover: #0284c7;
+            --accent-soft: rgba(14, 165, 233, 0.08);
+            --text: #f2f3f5;
+            --text-secondary: #dbdee1;
+            --text-muted: #949ba4;
+            --text-dim: #6d6f78;
+            --border: #3f4147;
+            --green: #57f287;
+            --yellow: #fee75c;
+            --red: #ed4245;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+            --radius: 6px;
         }
 
-        :root {
-            --bg: #F8FBFD;
-            --surface: #FFFFFF;
-            --border: #E2E8F0;
-            --text: #1E293B;
-            --text-muted: #64748B;
-            --accent: #0EA5E9;
-            --accent-hover: #0284C7;
-            --teal: #14B8A6;
-            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --radius: 12px;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: var(--font-sans);
+            font-family: var(--sans);
             background: var(--bg);
+            color: var(--text-secondary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            padding: 20px 0;
+            z-index: 50;
+        }
+
+        .sidebar-logo {
+            padding: 0 20px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .sidebar-logo .dot {
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .sidebar-logo span {
+            font-size: 16px;
+            font-weight: 700;
             color: var(--text);
-            line-height: 1.7;
         }
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
+        .sidebar-logo .ver {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--mono);
+            margin-left: auto;
         }
 
-        .breadcrumb {
-            font-size: 0.85rem;
+        .sidebar-section {
+            padding: 12px 12px 4px;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            padding: 0 8px 8px;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 6px 12px;
+            margin: 1px 0;
+            border-radius: var(--radius);
             color: var(--text-muted);
-            margin-bottom: 2rem;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s ease;
         }
 
-        .breadcrumb a {
+        .sidebar-link:hover {
+            color: var(--text);
+            background: var(--accent-soft);
+        }
+
+        .sidebar-link.active {
             color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            padding: 0 32px;
+            gap: 16px;
+        }
+
+        .topbar-breadcrumb {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .topbar-breadcrumb a {
+            color: var(--text-muted);
             text-decoration: none;
         }
 
-        .breadcrumb a:hover {
-            text-decoration: underline;
+        .topbar-breadcrumb a:hover {
+            color: var(--text);
         }
 
-        h1 {
-            font-family: var(--font-serif);
-            font-size: 2.2rem;
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar-right a {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .topbar-right a:hover {
+            color: var(--text);
+        }
+
+        .main {
+            margin-left: 260px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .content {
+            max-width: 900px;
+            padding: 40px 32px 80px;
+        }
+
+        .content h1 {
+            font-size: 32px;
             font-weight: 700;
-            margin-bottom: 1.5rem;
+            color: var(--text);
+            margin-bottom: 12px;
         }
 
-        h2 {
-            font-family: var(--font-serif);
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin: 2.5rem 0 1rem;
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 0.5rem;
+        .lead {
+            font-size: 16px;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            line-height: 1.7;
         }
 
-        h3 {
-            font-family: var(--font-serif);
-            font-size: 1.2rem;
+        .section {
+            margin-bottom: 48px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .section-num {
+            font-size: 12px;
             font-weight: 600;
-            margin: 1.5rem 0 0.75rem;
-        }
-
-        p {
-            margin-bottom: 1rem;
-        }
-
-        code {
-            font-family: var(--font-mono);
-            font-size: 0.85em;
-            background: #F1F5F9;
-            padding: 0.15em 0.4em;
+            font-family: var(--mono);
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 2px 8px;
             border-radius: 4px;
         }
 
-        pre {
-            background: #1E293B;
-            color: #E2E8F0;
-            padding: 1.25rem;
-            border-radius: 8px;
-            overflow-x: auto;
-            margin: 1rem 0;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            line-height: 1.6;
+        .section h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
         }
 
-        pre code {
+        .section p {
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .mermaid-wrapper {
+            margin: 16px 0;
+            overflow-x: auto;
+        }
+
+        .mermaid-wrapper pre.mermaid {
             background: none;
+            border: none;
             padding: 0;
-            color: inherit;
+        }
+
+        pre {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+
+        code {
+            font-family: var(--mono);
+            font-size: 13px;
         }
 
         .kw {
-            color: #7DD3FC;
+            color: var(--accent);
         }
 
         .str {
-            color: #86EFAC;
+            color: var(--green);
         }
 
         .cm {
-            color: #94A3B8;
+            color: var(--text-dim);
         }
 
         .fn {
-            color: #C4B5FD;
+            color: #e5c07b;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.9rem;
-        }
-
-        th,
-        td {
-            padding: 0.6rem 0.8rem;
-            border: 1px solid var(--border);
-            text-align: left;
+            margin: 16px 0;
+            font-size: 14px;
         }
 
         th {
-            background: #F1F5F9;
-            font-weight: 600;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-top: 3rem;
-            padding: 0.6rem 1.2rem;
-            background: var(--accent);
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-size: 0.9rem;
-        }
-
-        .back-link:hover {
-            background: var(--accent-hover);
-        }
-
-        .diagram {
-            margin: 1.5rem 0;
-            padding: 1.5rem;
+            text-align: left;
+            padding: 10px 16px;
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
+            color: var(--text);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
         }
 
-        .flow-step {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.75rem;
-            margin: 0.5rem 0;
-        }
-
-        .flow-step-num {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            background: var(--accent);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.7rem;
-            font-weight: 700;
-            flex-shrink: 0;
-            margin-top: 2px;
-        }
-
-        .flow-step-num.teal {
-            background: var(--teal);
-        }
-
-        .flow-step-text {
-            font-size: 0.9rem;
-        }
-
-        .layer-box {
-            border: 2px solid var(--accent);
-            border-radius: 8px;
-            padding: 1rem 1.25rem;
-            margin: 0.5rem 0;
-            background: #F0F9FF;
-        }
-
-        .layer-box.teal {
-            border-color: var(--teal);
-            background: #F0FDFA;
-        }
-
-        .layer-box-title {
-            font-weight: 700;
-            font-size: 0.9rem;
-            color: var(--accent);
-            margin-bottom: 0.4rem;
-        }
-
-        .layer-box.teal .layer-box-title {
-            color: var(--teal);
-        }
-
-        .layer-box-content {
-            font-size: 0.85rem;
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
             color: var(--text-muted);
         }
 
-        .arrow-down {
-            text-align: center;
-            font-size: 1.5rem;
-            color: var(--accent);
-            margin: 0.25rem 0;
+        tr:hover td {
+            background: var(--accent-soft);
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
+    <div class="layout">
+        <aside class="sidebar">
+            <a href="../index.html" class="sidebar-logo">
+                <span class="dot"></span>
+                <span>Volo</span>
+                <span class="ver">v0.1.0</span>
+            </a>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Getting Started</div>
+                <a href="../index.html" class="sidebar-link">Overview</a>
+                <a href="../spec.html" class="sidebar-link">Project Spec</a>
+                <a href="../decisions.html" class="sidebar-link">Architecture Decisions</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">API</div>
+                <a href="architecture.html" class="sidebar-link">Architecture</a>
+                <a href="reference.html" class="sidebar-link">Endpoints</a>
+                <a href="database.html" class="sidebar-link">Database Schema</a>
+                <a href="auth.html" class="sidebar-link active">Authentication</a>
+                <a href="intent-parser.html" class="sidebar-link">Intent Parser</a>
+                <a href="testing.html" class="sidebar-link">Testing</a>
+                <a href="deployment.html" class="sidebar-link">Deployment</a>
+                <a href="observability.html" class="sidebar-link">Observability</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Clients</div>
+                <a href="../extension/overview.html" class="sidebar-link">Browser Extension</a>
+                <a href="../desktop/overview.html" class="sidebar-link">Desktop App</a>
+            </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">ML</div>
+                <a href="../model/overview.html" class="sidebar-link">Training Pipeline</a>
+            </div>
+        </aside>
 
-        <nav class="breadcrumb">
-            <a href="../index.html">Volo Docs</a> / <a href="../index.html#api">API</a> / Authentication
-        </nav>
+        <div class="main">
+            <div class="topbar">
+                <div class="topbar-breadcrumb"><a href="../index.html">Docs</a> / <a href="../index.html#api">API</a> / Authentication</div>
+                <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
+            </div>
 
-        <h1>Authentication</h1>
+            <div class="content">
+                <h1>Authentication</h1>
+                <p class="lead">Progressive auth model — zero friction on install, optional account upgrade later. JWT with revocable sessions backed by Redis cache + PostgreSQL source of truth.</p>
 
-        <p>Volo uses a <strong>progressive auth model</strong>:</p>
-        <ol style="margin:0.5rem 0 1.5rem 1.5rem;">
-            <li><strong>Anonymous</strong> — Zero friction on install. Device gets a JWT immediately.</li>
-            <li><strong>Account upgrade</strong> — User can optionally add email+password or Google SSO.</li>
-            <li><strong>Multi-device</strong> — Account links multiple devices. History syncs.</li>
-        </ol>
-
-        <h2>Flows</h2>
-
-        <h3>1. Fresh Install (Anonymous)</h3>
-
-        <div class="diagram">
-            <div class="flow-step">
-                <div class="flow-step-num">1</div>
-                <div class="flow-step-text">Extension installs → generates random <code>device_id</code> locally</div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">2</div>
-                <div class="flow-step-text"><code>POST /auth/device { device_id, device_name, platform }</code></div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">3</div>
-                <div class="flow-step-text">Backend creates: user (no email) + device + session</div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">4</div>
-                <div class="flow-step-text">Returns JWT → Extension stores in <code>chrome.storage.local</code></div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num teal">✓</div>
-                <div class="flow-step-text"><strong>Ready to use immediately.</strong> No signup wall. No email. No friction.</div>
-            </div>
-        </div>
-
-        <h3>2. Google SSO (Upgrade or Login)</h3>
-
-        <div class="diagram">
-            <div class="flow-step">
-                <div class="flow-step-num">1</div>
-                <div class="flow-step-text">User clicks "Sign in with Google" in settings</div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">2</div>
-                <div class="flow-step-text">Extension opens Google OAuth consent screen</div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">3</div>
-                <div class="flow-step-text">User grants access → gets authorization code</div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">4</div>
-                <div class="flow-step-text"><code>POST /auth/google { code, device_id }</code></div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">5</div>
-                <div class="flow-step-text">Backend exchanges code for Google token → gets email + sub ID</div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num teal">✓</div>
-                <div class="flow-step-text">If existing user → link device. If new → create user. If upgrading → update email.</div>
-            </div>
-        </div>
-
-        <h3>3. Email + Password</h3>
-
-        <div class="diagram">
-            <div class="flow-step">
-                <div class="flow-step-num">1</div>
-                <div class="flow-step-text"><code>POST /auth/register { email, password, device_id }</code></div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">2</div>
-                <div class="flow-step-text">If authenticated (upgrading): update user email, create credential</div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num">3</div>
-                <div class="flow-step-text">If new user: create user + credential + device</div>
-            </div>
-            <div class="flow-step">
-                <div class="flow-step-num teal">✓</div>
-                <div class="flow-step-text">Return JWT</div>
-            </div>
-        </div>
-
-        <h2>Token Validation Flow</h2>
-
-        <div class="diagram">
-            <div class="layer-box">
-                <div class="layer-box-title">Request arrives with Authorization: Bearer &lt;token&gt;</div>
-                <div class="layer-box-content">Parse JWT, verify signature + expiry</div>
-            </div>
-            <div class="arrow-down">↓</div>
-            <div class="layer-box teal">
-                <div class="layer-box-title">Compute SHA256(token) → token_hash</div>
-                <div class="layer-box-content">Check Redis: "session:&lt;hash&gt;" → user_id?</div>
-            </div>
-            <div class="arrow-down">↓</div>
-            <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-                <div class="layer-box" style="flex:1;min-width:200px;border-color:#34D399;">
-                    <div class="layer-box-title" style="color:#059669;">HIT (fast path)</div>
-                    <div class="layer-box-content">Return user_id from Redis cache</div>
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">01</span>
+                        <h2>Progressive Auth Model</h2>
+                    </div>
+                    <p>Users start anonymous and optionally upgrade. No signup wall blocks usage.</p>
+                    <div class="mermaid-wrapper">
+                        <pre class="mermaid">
+graph LR
+    Install(["📦 Extension Install"]) -->|"auto"| Anon["Anonymous User<br/><i>device_id + JWT</i>"]
+    Anon -->|"optional"| Email["Email + Password<br/><i>Account created</i>"]
+    Anon -->|"optional"| Google["Google SSO<br/><i>One-click upgrade</i>"]
+    Email --> Synced(["🔄 Multi-device Sync"])
+    Google --> Synced
+                        </pre>
+                    </div>
                 </div>
-                <div class="layer-box" style="flex:1;min-width:200px;border-color:#F87171;">
-                    <div class="layer-box-title" style="color:#DC2626;">MISS</div>
-                    <div class="layer-box-content">Query sessions table → if found, cache in Redis → if not found, return 401</div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">02</span>
+                        <h2>Device Registration (Anonymous)</h2>
+                    </div>
+                    <p>On first install, the extension registers automatically. No user action needed.</p>
+                    <div class="mermaid-wrapper">
+                        <pre class="mermaid">
+graph LR
+    Ext(["🌐 Extension"]) -->|"POST /auth/device"| API["Go API"]
+    API -->|"create user + device + session"| DB[("PostgreSQL")]
+    API -->|"cache session"| Redis[("Redis")]
+    API -->|"JWT"| Ext
+                        </pre>
+                    </div>
+                    <pre><span class="cm">// Request</span>
+POST /api/v1/auth/device
+{
+  <span class="str">"device_id"</span>: <span class="str">"ext-chrome-abc123"</span>,
+  <span class="str">"device_name"</span>: <span class="str">"Chrome on Windows"</span>,
+  <span class="str">"platform"</span>: <span class="str">"extension"</span>
+}
+
+<span class="cm">// Response (201)</span>
+{
+  <span class="str">"data"</span>: {
+    <span class="str">"token"</span>: <span class="str">"eyJhbGciOiJIUzI1NiIs..."</span>,
+    <span class="str">"user"</span>: { <span class="str">"id"</span>: <span class="str">"uuid"</span>, <span class="str">"role"</span>: <span class="str">"user"</span> }
+  }
+}</pre>
                 </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">03</span>
+                        <h2>Google SSO</h2>
+                    </div>
+                    <p>One-click account upgrade or login via Google OAuth 2.0.</p>
+                    <div class="mermaid-wrapper">
+                        <pre class="mermaid">
+graph LR
+    User(["👤 User"]) -->|"clicks Sign In"| Ext["Extension"]
+    Ext -->|"OAuth consent"| Google["Google"]
+    Google -->|"auth code"| Ext
+    Ext -->|"POST /auth/google"| API["Go API"]
+    API -->|"exchange code"| Google
+    API -->|"JWT"| Ext
+                        </pre>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">04</span>
+                        <h2>Token Validation</h2>
+                    </div>
+                    <p>Every authenticated request validates the JWT against both Redis cache and the sessions table.</p>
+                    <div class="mermaid-wrapper">
+                        <pre class="mermaid">
+graph TD
+    REQ(["📨 Request + Bearer token"]) --> Parse["Parse JWT<br/><i>Verify signature + expiry</i>"]
+    Parse --> Hash["SHA256(token) → hash"]
+    Hash --> Cache{"Redis cache<br/>hit?"}
+    Cache -->|"HIT ✓"| OK(["✅ Authenticated<br/><i>~0.1ms</i>"])
+    Cache -->|"MISS"| DB["Query sessions table"]
+    DB --> Found{"Session<br/>exists?"}
+    Found -->|"Yes"| CacheIt["Cache in Redis"] --> OK
+    Found -->|"No"| Reject(["❌ 401 Unauthorized"])
+                        </pre>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">05</span>
+                        <h2>JWT Structure</h2>
+                    </div>
+                    <p>Minimal payload. 30-day expiry. Signed with HMAC-SHA256.</p>
+                    <pre>{
+  <span class="str">"sub"</span>: <span class="str">"550e8400-e29b-41d4-a716-446655440000"</span>,  <span class="cm">// user UUID</span>
+  <span class="str">"iat"</span>: <span class="kw">1717228500</span>,                          <span class="cm">// issued at</span>
+  <span class="str">"exp"</span>: <span class="kw">1719820500</span>                           <span class="cm">// expires (30 days)</span>
+}</pre>
+                    <p>Token hash (SHA256) is stored in the sessions table — this enables revocation. Stateless JWTs can't be revoked; ours can.</p>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">06</span>
+                        <h2>Security Considerations</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Concern</th>
+                                <th>Mitigation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Password storage</td>
+                                <td>bcrypt, cost 10 (adaptive)</td>
+                            </tr>
+                            <tr>
+                                <td>Passwords in users table</td>
+                                <td>Never. Separate credentials table.</td>
+                            </tr>
+                            <tr>
+                                <td>Token theft</td>
+                                <td>Sessions revocable. Logout invalidates immediately.</td>
+                            </tr>
+                            <tr>
+                                <td>Brute force</td>
+                                <td>Rate limiting — 60 req/min per user (Redis sliding window)</td>
+                            </tr>
+                            <tr>
+                                <td>CORS</td>
+                                <td>Whitelist specific origins in production</td>
+                            </tr>
+                            <tr>
+                                <td>Session fixation</td>
+                                <td>New session created on every login</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <a href="../index.html" class="back-link">← Back to docs</a>
             </div>
         </div>
-
-        <h2>JWT Structure</h2>
-
-        <pre><code>{
-  <span class="str">"sub"</span>: <span class="str">"user-uuid"</span>,
-  <span class="str">"iat"</span>: 1717228500,
-  <span class="str">"exp"</span>: 1719820500
-}</code></pre>
-
-        <p>Signed with HMAC-SHA256. 30-day expiry. Token hash (SHA256) stored in <code>sessions</code> table for revocation.</p>
-
-        <h2>Security Considerations</h2>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Concern</th>
-                    <th>Mitigation</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Password storage</td>
-                    <td>bcrypt with default cost (10 rounds)</td>
-                </tr>
-                <tr>
-                    <td>Passwords in users table</td>
-                    <td>Never. Separate <code>credentials</code> table.</td>
-                </tr>
-                <tr>
-                    <td>Token theft</td>
-                    <td>Sessions are revocable. Logout invalidates immediately.</td>
-                </tr>
-                <tr>
-                    <td>Brute force</td>
-                    <td>Rate limiting (60 req/min per user via Redis)</td>
-                </tr>
-                <tr>
-                    <td>CORS</td>
-                    <td>Whitelist specific origins in production</td>
-                </tr>
-                <tr>
-                    <td>Session fixation</td>
-                    <td>New session created on every login</td>
-                </tr>
-            </tbody>
-        </table>
-
-        <a href="../index.html" class="back-link">← Back to docs</a>
-
     </div>
+
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+    </script>
 </body>
 
 </html>

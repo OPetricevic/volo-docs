@@ -1,107 +1,143 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Testing — Volo Docs</title>
+    <title>Testing — Volo API</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        :root {
+            --bg: #1e1f22;
+            --sidebar-bg: #2b2d31;
+            --surface: #313338;
+            --accent: #0ea5e9;
+            --accent-hover: #0284c7;
+            --accent-soft: rgba(14, 165, 233, 0.08);
+            --text: #f2f3f5;
+            --text-secondary: #dbdee1;
+            --text-muted: #949ba4;
+            --text-dim: #6d6f78;
+            --border: #3f4147;
+            --green: #57f287;
+            --yellow: #fee75c;
+            --red: #ed4245;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+            --radius: 6px;
         }
 
-        :root {
-            --bg: #F8FBFD;
-            --surface: #FFFFFF;
-            --border: #E2E8F0;
-            --text: #1E293B;
-            --text-muted: #64748B;
-            --accent: #0EA5E9;
-            --accent-hover: #0284C7;
-            --teal: #14B8A6;
-            --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-            --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --radius: 12px;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: var(--font-sans);
+            font-family: var(--sans);
             background: var(--bg);
-            color: var(--text);
-            line-height: 1.7;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container {
+        .content {
             max-width: 900px;
-            margin: 0 auto;
-            padding: 2rem 1.5rem;
+            padding: 40px 48px 96px;
         }
 
-        .breadcrumb {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 2rem;
-        }
-
-        .breadcrumb a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        .breadcrumb a:hover {
-            text-decoration: underline;
+        .eyebrow {
+            font-family: var(--mono);
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 12px;
         }
 
         h1 {
-            font-family: var(--font-serif);
-            font-size: 2.2rem;
+            font-family: var(--sans);
             font-weight: 700;
-            margin-bottom: 1.5rem;
+            font-size: 32px;
+            line-height: 1.2;
+            color: var(--text);
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
         }
 
-        h2 {
-            font-family: var(--font-serif);
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin: 2.5rem 0 1rem;
-            border-bottom: 2px solid var(--border);
-            padding-bottom: 0.5rem;
+        .subtitle {
+            font-size: 16px;
+            color: var(--text-muted);
+            max-width: 680px;
+            margin-bottom: 48px;
+        }
+
+        section {
+            margin-bottom: 56px;
+        }
+
+        .sec-head {
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+            margin-bottom: 8px;
+        }
+
+        .sec-head .num {
+            font-family: var(--mono);
+            font-size: 12px;
+            background: var(--surface);
+            color: var(--text);
+            padding: 3px 9px;
+            border-radius: 8px;
+        }
+
+        .sec-head h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .sec-intro {
+            font-size: 14px;
+            color: var(--text-muted);
+            max-width: 680px;
+            margin-bottom: 20px;
+            line-height: 1.7;
         }
 
         h3 {
-            font-family: var(--font-serif);
-            font-size: 1.2rem;
+            font-size: 18px;
             font-weight: 600;
-            margin: 1.5rem 0 0.75rem;
+            color: var(--text);
+            margin: 24px 0 12px;
         }
 
-        p {
-            margin-bottom: 1rem;
+        .diagram {
+            margin-bottom: 24px;
+            overflow-x: auto;
         }
 
-        code {
-            font-family: var(--font-mono);
-            font-size: 0.85em;
-            background: #F1F5F9;
-            padding: 0.15em 0.4em;
-            border-radius: 4px;
+        .diagram pre.mermaid,
+        pre.mermaid {
+            background: none;
+            border: none;
+            padding: 0;
         }
 
         pre {
-            background: #1E293B;
-            color: #E2E8F0;
-            padding: 1.25rem;
-            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
             overflow-x: auto;
-            margin: 1rem 0;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            line-height: 1.6;
+            margin: 16px 0;
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-secondary);
         }
 
         pre code {
@@ -111,109 +147,313 @@
         }
 
         .kw {
-            color: #7DD3FC;
+            color: var(--accent);
         }
 
         .str {
-            color: #86EFAC;
+            color: var(--green);
         }
 
         .cm {
-            color: #94A3B8;
+            color: var(--text-dim);
+        }
+
+        .fn {
+            color: #e5c07b;
+        }
+
+        code {
+            font-family: var(--mono);
+            font-size: 13px;
+            background: var(--surface);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--text);
+        }
+
+        p {
+            margin-bottom: 14px;
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.7;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 1rem 0;
-            font-size: 0.85rem;
-        }
-
-        th,
-        td {
-            padding: 0.5rem 0.7rem;
-            border: 1px solid var(--border);
-            text-align: left;
+            margin: 16px 0;
+            font-size: 14px;
         }
 
         th {
-            background: #F1F5F9;
+            text-align: left;
+            padding: 10px 16px;
+            background: var(--surface);
+            color: var(--text);
             font-weight: 600;
+            border-bottom: 1px solid var(--border);
         }
 
-        .back-link {
-            display: inline-block;
-            margin-top: 3rem;
-            padding: 0.6rem 1.2rem;
-            background: var(--accent);
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-size: 0.9rem;
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-muted);
         }
 
-        .back-link:hover {
-            background: var(--accent-hover);
+        tr:hover td {
+            background: var(--accent-soft);
         }
 
         .stat-row {
             display: flex;
-            gap: 1rem;
+            gap: 16px;
             flex-wrap: wrap;
-            margin: 1rem 0;
+            margin: 20px 0 32px;
         }
 
         .stat-box {
-            background: var(--surface);
+            background: var(--sidebar-bg);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 1rem 1.25rem;
+            border-radius: var(--radius);
+            padding: 16px 20px;
             text-align: center;
             flex: 1;
             min-width: 120px;
         }
 
         .stat-num {
-            font-size: 1.8rem;
+            font-size: 28px;
             font-weight: 700;
             color: var(--accent);
+            font-family: var(--mono);
         }
 
         .stat-label {
-            font-size: 0.8rem;
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 4px;
+            font-family: var(--mono);
+        }
+
+        /* ——— Layout ——— */
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* ——— Sidebar ——— */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            padding: 20px 0;
+            z-index: 50;
+        }
+
+        .sidebar-logo {
+            padding: 0 20px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .sidebar-logo .dot {
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .sidebar-logo span {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .sidebar-logo .ver {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: var(--mono);
+            margin-left: auto;
+        }
+
+        .sidebar-section {
+            padding: 12px 12px 4px;
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+            padding: 0 8px 8px;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 6px 12px;
+            margin: 1px 0;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
             color: var(--text-muted);
-            margin-top: 0.25rem;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-link:hover {
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+
+        .sidebar-link.active {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        /* ——— Main ——— */
+        .main {
+            margin-left: 260px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* ——— Top Bar ——— */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            padding: 0 32px;
+            gap: 16px;
+        }
+
+        .topbar-breadcrumb {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .topbar-breadcrumb a {
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .topbar-breadcrumb a:hover {
+            color: var(--text);
+        }
+
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar-right a {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .topbar-right a:hover {
+            color: var(--text);
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main {
+                margin-left: 0;
+            }
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
-
-        <nav class="breadcrumb">
-            <a href="../index.html">Volo Docs</a> / <a href="../index.html#api">API</a> / Testing
-        </nav>
-
-        <h1>API Testing</h1>
-
-        <div class="stat-row">
-            <div class="stat-box">
-                <div class="stat-num">46</div>
-                <div class="stat-label">Unit Tests</div>
+    <div class="layout">
+        <aside class="sidebar">
+            <a href="../index.html" class="sidebar-logo">
+                <span class="dot"></span>
+                <span>Volo</span>
+                <span class="ver">v0.1.0</span>
+            </a>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Getting Started</div>
+                <a href="../index.html" class="sidebar-link">Overview</a>
+                <a href="../spec.html" class="sidebar-link">Project Spec</a>
+                <a href="../decisions.html" class="sidebar-link">Architecture Decisions</a>
             </div>
-            <div class="stat-box">
-                <div class="stat-num">11</div>
-                <div class="stat-label">Integration Tests</div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">API</div>
+                <a href="../api/architecture.html" class="sidebar-link">Architecture</a>
+                <a href="../api/reference.html" class="sidebar-link">Endpoints</a>
+                <a href="../api/database.html" class="sidebar-link">Database Schema</a>
+                <a href="../api/auth.html" class="sidebar-link">Authentication</a>
+                <a href="../api/intent-parser.html" class="sidebar-link">Intent Parser</a>
+                <a href="../api/testing.html" class="sidebar-link active">Testing</a>
+                <a href="../api/deployment.html" class="sidebar-link">Deployment</a>
+                <a href="../api/observability.html" class="sidebar-link">Observability</a>
             </div>
-            <div class="stat-box">
-                <div class="stat-num" style="color:var(--teal);">2</div>
-                <div class="stat-label">Test Tiers</div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">Clients</div>
+                <a href="../extension/overview.html" class="sidebar-link">Browser Extension</a>
+                <a href="../desktop/overview.html" class="sidebar-link">Desktop App</a>
             </div>
-        </div>
+            <div class="sidebar-section">
+                <div class="sidebar-section-title">ML</div>
+                <a href="../model/overview.html" class="sidebar-link">Training Pipeline</a>
+            </div>
+        </aside>
+        <div class="main">
+            <div class="topbar">
+                <div class="topbar-breadcrumb"><a href="../index.html">Docs</a> / <a href="../index.html#api">API</a> / Testing</div>
+                <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
+            </div>
+            <div class="content">
 
-        <h2>Running Tests</h2>
+                <div class="eyebrow">Quality Assurance</div>
+                <h1>API Testing</h1>
+                <p class="subtitle">Two-tier test strategy — fast unit tests for logic, integration tests with real Postgres containers for data access. 57 tests total, zero mocks for DB queries.</p>
 
-        <pre><code><span class="cm"># Unit tests only (fast, no Docker)</span>
+                <div class="stat-row">
+                    <div class="stat-box">
+                        <div class="stat-num">46</div>
+                        <div class="stat-label">Unit Tests</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num">11</div>
+                        <div class="stat-label">Integration Tests</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" style="color:var(--green);">2</div>
+                        <div class="stat-label">Test Tiers</div>
+                    </div>
+                </div>
+
+                <!-- Section 1: Running Tests -->
+                <section>
+                    <div class="sec-head">
+                        <span class="num">01</span>
+                        <h2>Running Tests</h2>
+                    </div>
+                    <p class="sec-intro">Unit tests run instantly. Integration tests require Docker for ephemeral Postgres containers.</p>
+
+                    <pre><code><span class="cm"># Unit tests only (fast, no Docker)</span>
 go test -short ./...
 
 <span class="cm"># All tests (needs Docker running)</span>
@@ -224,177 +464,212 @@ go test -v ./...
 
 <span class="cm"># Single package</span>
 go test -v ./internal/intent/...</code></pre>
+                </section>
 
-        <h2>Unit Tests (46 tests)</h2>
+                <!-- Section 2: Unit Tests -->
+                <section>
+                    <div class="sec-head">
+                        <span class="num">02</span>
+                        <h2>Unit Tests (46 tests)</h2>
+                    </div>
+                    <p class="sec-intro">Pure logic tests — no network, no DB, no Docker. Sub-second execution.</p>
 
-        <h3>Intent Parser (28 tests)</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Category</th>
-                    <th>Tests</th>
-                    <th>What's verified</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Search</td>
-                    <td>5</td>
-                    <td>search, search for, look up, find, fallback</td>
-                </tr>
-                <tr>
-                    <td>Navigate</td>
-                    <td>7</td>
-                    <td>open site, go to, goto, fuzzy matching, raw URLs</td>
-                </tr>
-                <tr>
-                    <td>Open + search</td>
-                    <td>3</td>
-                    <td>youtube, spotify, github</td>
-                </tr>
-                <tr>
-                    <td>Open + play</td>
-                    <td>2</td>
-                    <td>youtube play, spotify play</td>
-                </tr>
-                <tr>
-                    <td>Browser control</td>
-                    <td>10</td>
-                    <td>back, forward, close tab, new tab, scroll</td>
-                </tr>
-                <tr>
-                    <td>Case insensitivity</td>
-                    <td>2</td>
-                    <td>uppercase, mixed case</td>
-                </tr>
-            </tbody>
-        </table>
+                    <h3>Intent Parser (28 tests)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Tests</th>
+                                <th>What's verified</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Search</td>
+                                <td>5</td>
+                                <td>search, search for, look up, find, fallback</td>
+                            </tr>
+                            <tr>
+                                <td>Navigate</td>
+                                <td>7</td>
+                                <td>open site, go to, goto, fuzzy matching, raw URLs</td>
+                            </tr>
+                            <tr>
+                                <td>Open + search</td>
+                                <td>3</td>
+                                <td>youtube, spotify, github</td>
+                            </tr>
+                            <tr>
+                                <td>Open + play</td>
+                                <td>2</td>
+                                <td>youtube play, spotify play</td>
+                            </tr>
+                            <tr>
+                                <td>Browser control</td>
+                                <td>10</td>
+                                <td>back, forward, close tab, new tab, scroll</td>
+                            </tr>
+                            <tr>
+                                <td>Case insensitivity</td>
+                                <td>2</td>
+                                <td>uppercase, mixed case</td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <h3>Middleware (15 tests)</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Middleware</th>
-                    <th>Tests</th>
-                    <th>What's verified</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Request ID</td>
-                    <td>3</td>
-                    <td>Sets header, unique per request, missing context fallback</td>
-                </tr>
-                <tr>
-                    <td>CORS</td>
-                    <td>5</td>
-                    <td>Wildcard, specific origin, reject unknown, preflight 204, headers</td>
-                </tr>
-                <tr>
-                    <td>Auth</td>
-                    <td>5</td>
-                    <td>Valid token, missing header, invalid format, invalid token, missing context</td>
-                </tr>
-                <tr>
-                    <td>Recoverer</td>
-                    <td>2</td>
-                    <td>Catches panic → 500 JSON, passes through normally</td>
-                </tr>
-            </tbody>
-        </table>
+                    <h3>Middleware (15 tests)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Middleware</th>
+                                <th>Tests</th>
+                                <th>What's verified</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Request ID</td>
+                                <td>3</td>
+                                <td>Sets header, unique per request, missing context fallback</td>
+                            </tr>
+                            <tr>
+                                <td>CORS</td>
+                                <td>5</td>
+                                <td>Wildcard, specific origin, reject unknown, preflight 204, headers</td>
+                            </tr>
+                            <tr>
+                                <td>Auth</td>
+                                <td>5</td>
+                                <td>Valid token, missing header, invalid format, invalid token, missing context</td>
+                            </tr>
+                            <tr>
+                                <td>Recoverer</td>
+                                <td>2</td>
+                                <td>Catches panic → 500 JSON, passes through normally</td>
+                            </tr>
+                        </tbody>
+                    </table>
 
-        <h3>Handler (4 tests)</h3>
-        <p>Health endpoint returns 200, error response format, JSON decoding, invalid JSON handling.</p>
+                    <h3>Handler (4 tests)</h3>
+                    <p>Health endpoint returns 200, error response format, JSON decoding, invalid JSON handling.</p>
 
-        <h3>Config (4 tests)</h3>
-        <p>Defaults load correctly, env vars override, wildcard CORS, multiple origins.</p>
+                    <h3>Config (4 tests)</h3>
+                    <p>Defaults load correctly, env vars override, wildcard CORS, multiple origins.</p>
+                </section>
 
-        <h2>Integration Tests (11 tests)</h2>
+                <!-- Section 3: Integration Tests -->
+                <section>
+                    <div class="sec-head">
+                        <span class="num">03</span>
+                        <h2>Integration Tests (11 tests)</h2>
+                    </div>
+                    <p class="sec-intro">Uses <code>testcontainers-go</code> — spins up ephemeral Postgres containers per test. Zero state leaks.</p>
 
-        <p>Uses <code>testcontainers-go</code> — spins up ephemeral Postgres containers per test. Zero state leaks.</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Repository</th>
+                                <th>Tests</th>
+                                <th>What's verified</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>User</td>
+                                <td>3</td>
+                                <td>Create + get by ID/email, credentials, devices with soft delete</td>
+                            </tr>
+                            <tr>
+                                <td>Command</td>
+                                <td>2</td>
+                                <td>Paginated retrieval, ordering, delete all</td>
+                            </tr>
+                            <tr>
+                                <td>Session</td>
+                                <td>4</td>
+                                <td>Create, revoke, revoke all, expired not returned</td>
+                            </tr>
+                            <tr>
+                                <td>Audit</td>
+                                <td>2</td>
+                                <td>Success/error logs with metadata, logs without user</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Repository</th>
-                    <th>Tests</th>
-                    <th>What's verified</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>User</td>
-                    <td>3</td>
-                    <td>Create + get by ID/email, credentials, devices with soft delete</td>
-                </tr>
-                <tr>
-                    <td>Command</td>
-                    <td>2</td>
-                    <td>Paginated retrieval, ordering, delete all</td>
-                </tr>
-                <tr>
-                    <td>Session</td>
-                    <td>4</td>
-                    <td>Create, revoke, revoke all, expired not returned</td>
-                </tr>
-                <tr>
-                    <td>Audit</td>
-                    <td>2</td>
-                    <td>Success/error logs with metadata, logs without user</td>
-                </tr>
-            </tbody>
-        </table>
+                <!-- Section 4: Test Infrastructure -->
+                <section>
+                    <div class="sec-head">
+                        <span class="num">04</span>
+                        <h2>Test Infrastructure</h2>
+                    </div>
+                    <p class="sec-intro">Each integration test gets its own Postgres container. Fully isolated, auto-cleaned.</p>
 
-        <h2>Test Infrastructure</h2>
-
-        <pre><code><span class="cm">// testutil.SetupPostgres(t) does:</span>
+                    <pre><code><span class="cm">// testutil.SetupPostgres(t) does:</span>
 <span class="cm">// 1. Starts postgres:16-alpine container</span>
 <span class="cm">// 2. Runs 001_initial.sql migration</span>
 <span class="cm">// 3. Returns connection pool</span>
 <span class="cm">// 4. Registers cleanup (close pool + terminate container)</span>
 
-db := testutil.<span class="kw">SetupPostgres</span>(t)
-repo := <span class="kw">NewUserRepository</span>(db.Pool)
+db := testutil.<span class="fn">SetupPostgres</span>(t)
+repo := <span class="fn">NewUserRepository</span>(db.Pool)
 <span class="cm">// ... test queries against real Postgres</span>
 <span class="cm">// Container destroyed automatically when test ends</span></code></pre>
+                </section>
 
-        <h2>What's NOT Tested</h2>
+                <!-- Section 5: What's NOT Tested -->
+                <section>
+                    <div class="sec-head">
+                        <span class="num">05</span>
+                        <h2>What's NOT Tested</h2>
+                    </div>
+                    <p class="sec-intro">Known gaps and how to fill them.</p>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Area</th>
-                    <th>Why</th>
-                    <th>How to test</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Service layer (auth flow)</td>
-                    <td>Needs mocked repos</td>
-                    <td>Add service_test.go with mock interfaces</td>
-                </tr>
-                <tr>
-                    <td>Rate limiting</td>
-                    <td>Needs Redis container</td>
-                    <td>Add Redis testcontainer</td>
-                </tr>
-                <tr>
-                    <td>Full HTTP integration</td>
-                    <td>Needs running server</td>
-                    <td>httptest.Server + real DB</td>
-                </tr>
-                <tr>
-                    <td>Google OAuth</td>
-                    <td>Needs Google API</td>
-                    <td>Mock HTTP client</td>
-                </tr>
-            </tbody>
-        </table>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Area</th>
+                                <th>Why</th>
+                                <th>How to test</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Service layer (auth flow)</td>
+                                <td>Needs mocked repos</td>
+                                <td>Add service_test.go with mock interfaces</td>
+                            </tr>
+                            <tr>
+                                <td>Rate limiting</td>
+                                <td>Needs Redis container</td>
+                                <td>Add Redis testcontainer</td>
+                            </tr>
+                            <tr>
+                                <td>Full HTTP integration</td>
+                                <td>Needs running server</td>
+                                <td>httptest.Server + real DB</td>
+                            </tr>
+                            <tr>
+                                <td>Google OAuth</td>
+                                <td>Needs Google API</td>
+                                <td>Mock HTTP client</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
 
-        <a href="../index.html" class="back-link">← Back to docs</a>
 
+
+            </div>
+
+        </div>
     </div>
+    </div>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+    </script>
 </body>
 
 </html>
