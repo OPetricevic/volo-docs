@@ -370,6 +370,8 @@
 
                 <h1>Volo — Voice-First Browser Assistant</h1>
 
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status (version 0.1.0 pre-release, updated 2026-11-29).</strong> This page is the original specification, kept as the plan. Where the built system differs, a note says so. In short: the extension, API, intent model, landing page and a staging deployment exist; the desktop app has chat, history, macros and settings but <em>no voice input and no embedded browser</em>; accounts exist only as anonymous devices; the intent model is a prototype (71% on unseen phrasings alone, 52% in the deployed hybrid). See <a href="index.html" style="color:var(--accent);">Overview</a> for status and known limitations.</div>
+
                 <p>Volo is a voice-activated personal assistant that lives in your browser and on your desktop. You say <strong>"Hey Volo"</strong> and it listens, then executes your command — searching the web, opening apps/sites, navigating within sites, or playing content. It learns your patterns over time using a lightweight AI model to surface your most likely intent faster.</p>
 
                 <h2>Products</h2>
@@ -390,7 +392,7 @@
                         </tr>
                         <tr>
                             <td><strong>Volo Desktop</strong></td>
-                            <td>Standalone desktop app with embedded browser</td>
+                            <td>Standalone desktop app (chat with local AI, history, macros, settings). The embedded browser in the original plan is not built.</td>
                             <td>Electron + React</td>
                         </tr>
                         <tr>
@@ -456,7 +458,7 @@ graph TD
                         </tr>
                         <tr>
                             <td>"Hey Volo, open YouTube play [query]"</td>
-                            <td>Open YouTube, search, and play first result</td>
+                            <td>Open YouTube search results for the query (auto-play of the first result is planned, not built)</td>
                         </tr>
                         <tr>
                             <td>"Hey Volo, open Spotify [query]"</td>
@@ -464,7 +466,7 @@ graph TD
                         </tr>
                         <tr>
                             <td>"Hey Volo, open [app]"</td>
-                            <td>Open desktop app (desktop only)</td>
+                            <td>Planned, not built (the desktop app has no voice input yet)</td>
                         </tr>
                         <tr>
                             <td>"Hey Volo, go back"</td>
@@ -497,7 +499,7 @@ graph TD
 
                 <pre><code><span class="cm">// Example</span>
 Input: <span class="str">"open youtube play lofi hip hop"</span>
-→ { action: <span class="str">"open-and-play"</span>, target: <span class="str">"youtube"</span>, query: <span class="str">"lofi hip hop"</span>, confidence: 0.95 }</code></pre>
+→ { action: <span class="str">"open-and-play"</span>, target: <span class="str">"youtube"</span>, query: <span class="str">"lofi hip hop"</span>, confidence: 0.92 }</code></pre>
 
                 <h3>4. Pattern Learning (AI Layer)</h3>
 
@@ -512,21 +514,23 @@ Input: <span class="str">"open youtube play lofi hip hop"</span>
 
                 <p>Implementation: Weighted frequency model stored per-user in the database. Not a neural network — more like a smart trie + recency-weighted counters.</p>
 
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>As built:</strong> <code>GET /suggestions</code> ranks the user's last 50 commands by frequency times recency (up to 10 results). The <code>patterns</code> table, time-of-day weights and the &quot;After Hey Volo, suggest&quot; autocomplete are not implemented; fuzzy site matching exists as aliases and substring matching in the rule parser.</div>
+
                 <h3>5. Desktop App (Electron)</h3>
                 <ul>
                     <li>Lives in system tray (like Discord)</li>
                     <li>Always running in background</li>
-                    <li>Has its own embedded Chromium browser (BrowserView)</li>
+                    <li>Has its own embedded Chromium browser (BrowserView) <em>(not built)</em></li>
                     <li>Global hotkey to activate (Ctrl+Shift+V)</li>
-                    <li>Shows a small overlay when processing voice</li>
-                    <li>Can launch desktop apps (via shell commands)</li>
+                    <li>Shows a small overlay when processing voice <em>(not built; the desktop app has no voice input yet)</em></li>
+                    <li>Can launch desktop apps (via shell commands) <em>(not built)</em></li>
                 </ul>
 
                 <h3>6. Browser Extension</h3>
                 <ul>
                     <li>Manifest V3 (service worker + content scripts)</li>
                     <li>Content script injects the voice listener on every page</li>
-                    <li>Popup shows status, recent commands, settings</li>
+                    <li>Popup shows status, a History tab of recent commands, and the microphone mode</li>
                     <li>Badge icon changes color when listening (green = active, gray = off)</li>
                     <li>Works on Chrome, Opera, Edge (all Chromium-based)</li>
                 </ul>
@@ -545,7 +549,7 @@ Input: <span class="str">"open youtube play lofi hip hop"</span>
                     <tbody>
                         <tr>
                             <td><strong>Always</strong></td>
-                            <td>Continuously listens for wake word. Service worker keeps speech recognition active.</td>
+                            <td>Continuously listens for wake word. The content script on each page keeps speech recognition active.</td>
                         </tr>
                         <tr>
                             <td><strong>Once</strong></td>
@@ -553,7 +557,7 @@ Input: <span class="str">"open youtube play lofi hip hop"</span>
                         </tr>
                         <tr>
                             <td><strong>Off</strong></td>
-                            <td>Disabled entirely. No mic access. Can still use text input.</td>
+                            <td>Disabled entirely. No mic access. (The desktop chat box still accepts typed text.)</td>
                         </tr>
                     </tbody>
                 </table>
@@ -621,11 +625,11 @@ Input: <span class="str">"open youtube play lofi hip hop"</span>
                         </tr>
                         <tr>
                             <td>Voice</td>
-                            <td>Web Speech API (in renderer)</td>
+                            <td>Web Speech API (in renderer) <em>(planned; not built)</em></td>
                         </tr>
                         <tr>
                             <td>Browser</td>
-                            <td>Electron BrowserView / WebContentsView</td>
+                            <td>Electron BrowserView / WebContentsView <em>(planned; not built)</em></td>
                         </tr>
                         <tr>
                             <td>Hotkey</td>
@@ -649,7 +653,7 @@ Input: <span class="str">"open youtube play lofi hip hop"</span>
                     <tbody>
                         <tr>
                             <td>Language</td>
-                            <td>Go 1.22+</td>
+                            <td>Go (1.26 in the built system)</td>
                         </tr>
                         <tr>
                             <td>Framework</td>
@@ -681,7 +685,7 @@ Input: <span class="str">"open youtube play lofi hip hop"</span>
                         </tr>
                         <tr>
                             <td>Deployment</td>
-                            <td>Docker / single binary → VM</td>
+                            <td>Docker image (glibc, cgo, linux/arm64) → OracleHost VM, via GitHub Actions</td>
                         </tr>
                     </tbody>
                 </table>
@@ -713,11 +717,11 @@ Input: <span class="str">"open youtube play lofi hip hop"</span>
                         </tr>
                         <tr>
                             <td>Dataset</td>
-                            <td>SNIPS + custom ~1650 labeled commands</td>
+                            <td>As built: 377 training examples (custom + augmented); SNIPS is optional and was not used. Held-out test: 100 hand-written phrasings.</td>
                         </tr>
                         <tr>
                             <td>Training</td>
-                            <td>CPU-friendly, ~10 min on any machine</td>
+                            <td>CPU-friendly, about 2 min for the current small dataset</td>
                         </tr>
                     </tbody>
                 </table>
@@ -734,6 +738,8 @@ graph TD
                     </pre>
                 </div>
 
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>As built:</strong> measured on 100 unseen phrasings, rules alone are right 27% of the time, the model alone 71%, and the deployed hybrid 52%, because the model is under-confident and a model verdict carries no site or query. Details on the <a href="api/intent-parser.html" style="color:var(--accent);">Intent Parser</a> page.</div>
+
                 <h3>Why DistilBERT?</h3>
                 <ul>
                     <li><strong>67M parameters</strong> — tiny, runs on CPU in milliseconds</li>
@@ -748,13 +754,15 @@ graph TD
                 <div class="diagram">
                     <pre class="mermaid">
 graph TD
-    A["1. Create Dataset\n~1650 labeled commands JSON\nMix of simple + ambiguous examples"] --> B["2. Fine-Tune — Python + HuggingFace\nLoad pretrained distilbert-base-uncased\nAdd classification head • Train ~8 epochs • ~10 min CPU"]
-    B --> C["3. Export to ONNX\nONNX export via optimum\nDynamic quantization INT8 • ~250MB → ~65MB"]
+    A["1. Create Dataset\n377 labeled commands JSON (built); ~1650 was the plan\nMix of simple + ambiguous examples"] --> B["2. Fine-Tune — Python + HuggingFace\nLoad pretrained distilbert-base-uncased\nAdd classification head • Train ~8 epochs • ~10 min CPU"]
+    B --> C["3. Export to ONNX\nONNX export via torch.onnx (no optimum)\nDynamic quantization INT8 • ~268MB → ~64MB"]
     C --> D["4. Load in Go Backend\nonnxruntime-go loads model.onnx at startup\nTokenize → inference → labels • ~8ms per inference"]
                     </pre>
                 </div>
 
                 <h2>API Endpoints</h2>
+
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>As built:</strong> the planned <code>/auth/token</code> route was replaced by <code>/auth/device</code> and the sign-in routes; health is at <code>/health</code> and <code>/api/health</code> (not under <code>/api/v1</code>); responses use a <code>{&quot;data&quot;: ...}</code> envelope. The complete list, shapes and error codes are on the <a href="api/reference.html" style="color:var(--accent);">Endpoints</a> page.</div>
 
                 <table>
                     <thead>
@@ -767,78 +775,86 @@ graph TD
                     <tbody>
                         <tr>
                             <td><code>POST</code></td>
+                            <td><code>/api/v1/auth/device</code></td>
+                            <td>Register an anonymous device, get a JWT (201)</td>
+                        </tr>
+                        <tr>
+                            <td><code>POST</code></td>
+                            <td><code>/api/v1/auth/register, /login, /google</code></td>
+                            <td>Email + password, Google (implemented, not used by clients yet)</td>
+                        </tr>
+                        <tr>
+                            <td><code>POST</code></td>
+                            <td><code>/api/v1/auth/forgot-password, /reset-password, /verify-email</code></td>
+                            <td>Password reset and email verification</td>
+                        </tr>
+                        <tr>
+                            <td><code>POST/DELETE</code></td>
+                            <td><code>/api/v1/auth/logout, /logout-all, /change-password, /resend-verification, DELETE /account, DELETE /device/{id}</code></td>
+                            <td>Session and account management (auth required)</td>
+                        </tr>
+                        <tr>
+                            <td><code>POST</code></td>
                             <td><code>/api/v1/command</code></td>
-                            <td>Process a voice command</td>
+                            <td>Process a voice command (201 Created)</td>
                         </tr>
                         <tr>
                             <td><code>GET</code></td>
                             <td><code>/api/v1/suggestions</code></td>
-                            <td>Get autocomplete suggestions based on history</td>
+                            <td>Suggestions from history (frequency times recency)</td>
                         </tr>
                         <tr>
-                            <td><code>GET</code></td>
-                            <td><code>/api/v1/history</code></td>
-                            <td>Get recent command history</td>
+                            <td><code>GET / DELETE</code></td>
+                            <td><code>/api/v1/history, GET /api/v1/history/context</code></td>
+                            <td>Paginated history, clear history, text context for chat</td>
                         </tr>
                         <tr>
-                            <td><code>DELETE</code></td>
-                            <td><code>/api/v1/history</code></td>
-                            <td>Clear history</td>
-                        </tr>
-                        <tr>
-                            <td><code>POST</code></td>
-                            <td><code>/api/v1/auth/register</code></td>
-                            <td>Register device/user</td>
-                        </tr>
-                        <tr>
-                            <td><code>POST</code></td>
-                            <td><code>/api/v1/auth/token</code></td>
-                            <td>Get auth token</td>
-                        </tr>
-                        <tr>
-                            <td><code>GET</code></td>
+                            <td><code>GET / PUT</code></td>
                             <td><code>/api/v1/settings</code></td>
-                            <td>Get user settings</td>
+                            <td>Synced settings (mic_mode, wake_word, language)</td>
                         </tr>
                         <tr>
-                            <td><code>PUT</code></td>
-                            <td><code>/api/v1/settings</code></td>
-                            <td>Update settings</td>
+                            <td><code>GET / POST / PUT / DELETE</code></td>
+                            <td><code>/api/v1/macros, /macros/enabled, /macros/{id}</code></td>
+                            <td>Custom voice-command macros (max 10 per user)</td>
+                        </tr>
+                        <tr>
+                            <td><code>POST / GET</code></td>
+                            <td><code>/api/v1/chat, /api/v1/chat/status</code></td>
+                            <td>Ollama proxy (works only where the API can reach Ollama)</td>
                         </tr>
                         <tr>
                             <td><code>GET</code></td>
-                            <td><code>/api/v1/health</code></td>
-                            <td>Health check</td>
+                            <td><code>/health, /api/health, /metrics</code></td>
+                            <td>Liveness (both paths) and Prometheus metrics</td>
                         </tr>
                     </tbody>
                 </table>
 
                 <h3>Command Request/Response</h3>
 
-                <pre><code><span class="cm">// POST /api/v1/command</span>
+                <pre><code><span class="cm">// POST /api/v1/command  (the page URL is no longer sent by clients)</span>
 <span class="cm">// Request:</span>
 {
-  <span class="str">"transcript"</span>: <span class="str">"open youtube play lofi hip hop"</span>,
-  <span class="str">"context"</span>: {
-    <span class="str">"current_url"</span>: <span class="str">"https://google.com"</span>,
-    <span class="str">"timestamp"</span>: <span class="str">"2026-06-01T08:35:00Z"</span>
-  }
+  <span class="str">"transcript"</span>: <span class="str">"open youtube play lofi hip hop"</span>
 }
-
-<span class="cm">// Response:</span>
+<span class="cm">// Response: 201 Created</span>
 {
-  <span class="str">"action"</span>: <span class="str">"open-and-play"</span>,
-  <span class="str">"target"</span>: <span class="str">"youtube.com"</span>,
-  <span class="str">"query"</span>: <span class="str">"lofi hip hop"</span>,
-  <span class="str">"confidence"</span>: 0.95,
-  <span class="str">"suggestions"</span>: [<span class="str">"lofi hip hop radio"</span>, <span class="str">"lofi hip hop beats"</span>],
-  <span class="str">"execute"</span>: {
-    <span class="str">"url"</span>: <span class="str">"https://www.youtube.com/results?search_query=lofi+hip+hop"</span>,
-    <span class="str">"auto_play"</span>: <span class="kw">true</span>
+  <span class="str">"data"</span>: {
+    <span class="str">"action"</span>: <span class="str">"open-and-play"</span>,
+    <span class="str">"target"</span>: <span class="str">"youtube"</span>,
+    <span class="str">"query"</span>: <span class="str">"lofi hip hop"</span>,
+    <span class="str">"confidence"</span>: 0.92,
+    <span class="str">"execute"</span>: {
+      <span class="str">"url"</span>: <span class="str">"https://www.youtube.com/results?search_query=lofi+hip+hop"</span>,
+      <span class="str">"auto_play"</span>: <span class="kw">true</span>
+    }
   }
 }</code></pre>
 
                 <h2>Database Schema</h2>
+
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Original sketch.</strong> The implemented schema (UUIDs generated in Go, separate <code>credentials</code>, <code>sessions</code>, <code>macros</code>, <code>tokens</code>, <code>audit_logs</code>, embedded migrations 001 to 003) is on the <a href="api/database.html" style="color:var(--accent);">Database Schema</a> page. Of the tables below, <code>patterns</code> is created but not used yet.</div>
 
                 <pre><code><span class="cm">-- Users / devices</span>
 <span class="kw">CREATE TABLE</span> users (
@@ -879,6 +895,7 @@ graph TD
                 <h2>Implementation Phases</h2>
 
                 <h3>Phase 1 — Core Voice Loop (Extension)</h3>
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status:</strong> done. Built, 75 tests. Executes with a local copy of the rules; works offline.</div>
                 <ol>
                     <li>Scaffold extension with Vite + React + Manifest V3</li>
                     <li>Implement Web Speech API listener in content script</li>
@@ -889,6 +906,7 @@ graph TD
                 </ol>
 
                 <h3>Phase 2 — Go Backend</h3>
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status:</strong> done. The API is feature-complete for 0.1.0 and deployed to staging; production is not deployed.</div>
                 <ol start="7">
                     <li>Scaffold Go API with Chi router</li>
                     <li>Implement <code>/api/v1/command</code> endpoint with rule-based intent parser</li>
@@ -898,6 +916,7 @@ graph TD
                 </ol>
 
                 <h3>Phase 3 — ML Model + Pattern Learning</h3>
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status:</strong> partly done. A model is trained, exported and shipped in the image, but its quality is modest (see above) and the frequency model is limited to the suggestions endpoint.</div>
                 <ol start="12">
                     <li>Create training dataset (~1650 labeled commands)</li>
                     <li>Fine-tune DistilBERT on intent classification</li>
@@ -908,6 +927,7 @@ graph TD
                 </ol>
 
                 <h3>Phase 4 — Desktop App</h3>
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status:</strong> partly done. Electron app with tray, global hotkey, chat, history, macros and settings. Not built: voice input, embedded browser, launching desktop apps, real sign-in.</div>
                 <ol start="18">
                     <li>Scaffold Electron app with React renderer</li>
                     <li>System tray + global hotkey</li>
@@ -917,6 +937,7 @@ graph TD
                 </ol>
 
                 <h3>Phase 5 — Landing Page</h3>
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status:</strong> done. The landing page is deployed to Cloudflare for staging, with download links to the staging release.</div>
                 <ol start="23">
                     <li>Scaffold React + Vite site</li>
                     <li>Hero section with demo/video placeholder</li>
@@ -926,6 +947,7 @@ graph TD
                 </ol>
 
                 <h3>Phase 6 — Deployment + Polish</h3>
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status:</strong> partly done. Dockerised and deployed to a staging VM with CI/CD, migrations at startup, smoke test, monitoring, backups and a restore drill. Pending: production deployment, off-site backups, code signing, Chrome Web Store listing, cross-browser testing.</div>
                 <ol start="28">
                     <li>Dockerize Go backend + ONNX model</li>
                     <li>Deploy to VM (docker-compose + Caddy for TLS)</li>

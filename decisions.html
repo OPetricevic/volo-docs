@@ -383,7 +383,7 @@
 
                 <h1>Architecture Decisions</h1>
 
-                <p>A log of every significant technical decision made in this project, with reasoning. Reference this when picking the project back up to understand <em>why</em> things are the way they are.</p>
+                <p>A log of every significant technical decision made in this project, with reasoning. Reference this when picking the project back up to understand <em>why</em> things are the way they are. Decisions 1 to 16 date from mid-2026; each has an <strong>Update</strong> where the built system differs, and decisions 17 to 24 were added later. Last updated 2026-11-29 (version 0.1.0, pre-release).</p>
 
                 <h2>1. Hybrid Intent Parser (Rule-Based + ML)</h2>
 
@@ -393,7 +393,7 @@
 
                     <h3>Why</h3>
                     <ul>
-                        <li>Rule-based handles 80%+ of commands perfectly (they follow predictable patterns)</li>
+                        <li>Rules handle predictable patterns instantly (the original estimate was 80%+ of commands; see the update for what was measured)</li>
                         <li>ML model only fires on ambiguous/novel inputs (saves compute)</li>
                         <li>User gets instant response for common commands (no network round-trip to model)</li>
                         <li>If the model is unavailable, everything still works</li>
@@ -405,6 +405,9 @@
                         <li><strong>Rule-based only</strong> — can't handle "find that thing from yesterday"</li>
                         <li><strong>ML only</strong> — unnecessary latency for simple commands</li>
                     </ul>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>Measured on 100 unseen, hand-written phrasings: rules only 27%, ONNX model only 71%, deployed hybrid 52%. The hybrid loses to the model alone because the model is under-confident (it rarely exceeds the rules' default 0.60 confidence) and because a model verdict carries only an intent, not a site or query. The policy needs revisiting after retraining on more varied data; the extension also still executes with its own local rules. The decision stands as an architecture, but its quality claims were not met. See <a href="api/intent-parser.html" style="color:var(--accent);">Intent Parser</a>.</p>
                 </div>
 
                 <h2>2. DistilBERT (not GPT, not TinyBERT)</h2>
@@ -416,7 +419,7 @@
                     <h3>Why</h3>
                     <ul>
                         <li>Small enough for CPU inference in ~8ms</li>
-                        <li>Large enough for 92-96% accuracy on 5 intents</li>
+                        <li>Large enough for a five-way intent classifier (the original 92-96% estimate was not achieved on unseen phrasings: 71% measured with the current 377-example dataset)</li>
                         <li>Well-documented, MIT licensed, good for thesis citations</li>
                         <li>ONNX export is straightforward</li>
                         <li>No GPU required anywhere in the pipeline</li>
@@ -439,7 +442,7 @@
                     <h3>Why</h3>
                     <ul>
                         <li>Chat requires <em>generating</em> natural language responses (classification can't do this)</li>
-                        <li>Gemma 2B is small enough to run on CPU (~2.3GB)</li>
+                        <li>Gemma 2B is small enough to run on CPU (about 1.6 GB model download, about 2 GB with Ollama)</li>
                         <li>Ollama manages the model lifecycle (download, serve, memory)</li>
                         <li>Runs locally — no API costs, no internet dependency, privacy-first</li>
                         <li>Optional component — app works without it (just no chat)</li>
@@ -450,6 +453,9 @@
                         <li>Overkill. DistilBERT classifies in 8ms. Gemma would take 500ms+ for the same task.</li>
                         <li>Different problems need different tools.</li>
                     </ul>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>The desktop renderer calls the local Ollama directly (<code>gemma2:2b</code>) with history context fetched from the API. The API also has a <code>/chat</code> route, but it looks for an Ollama at the hostname <code>ollama</code>, which only exists in the Docker development stack, so it is unusable on staging. Chat has not yet been exercised end to end against a real Ollama.</p>
                 </div>
 
                 <h2>4. PostgreSQL (not SQLite)</h2>
@@ -484,7 +490,7 @@
                     <ul>
                         <li>Survives API restarts (in-memory counters reset on deploy)</li>
                         <li>Sliding window rate limiting needs sorted sets (Redis is perfect for this)</li>
-                        <li>Session validation cache reduces Postgres queries by ~90%</li>
+                        <li>The session cache avoids a Postgres query on most authenticated requests</li>
                         <li>If we ever scale to multiple API instances, Redis is shared state</li>
                     </ul>
 
@@ -492,8 +498,11 @@
                     <ul>
                         <li>Rate limit counters (sorted sets, per user, sliding window)</li>
                         <li>Session cache (<code>session:&lt;token_hash&gt;</code> → <code>user_id</code>, TTL = token expiry)</li>
-                        <li>Lookup tables (sites, action_types — loaded on boot)</li>
+                        <li>Lookup tables (sites, action_types — planned; the tables exist but nothing reads or caches them yet)</li>
                     </ul>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>The limiter covers protected routes only (60 requests per minute per user) and fails open if Redis is down. Known gap: logout-all, password reset and account deletion revoke sessions in Postgres but not their Redis cache entries. See <a href="api/auth.html" style="color:var(--accent);">Authentication</a>.</p>
                 </div>
 
                 <h2>6. UUIDs Generated in Go (not Postgres)</h2>
@@ -547,6 +556,9 @@
                         <li>In background: send to API for history storage (fire-and-forget)</li>
                         <li>If API is unreachable, command still worked. History is lost for that command.</li>
                     </ol>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>Still true, and stronger than first written: the extension acts on its own local copy of the rules, so the server-side parse (including the ONNX model) only affects what is recorded in the history. Failed API calls go into a retry queue (50 commands, 3 attempts each).</p>
                 </div>
 
                 <h2>9. Sentry Cloud (not self-hosted)</h2>
@@ -584,21 +596,24 @@
 
                     <h3>Tradeoff</h3>
                     <p>Larger binary (~80MB vs Tauri's ~5MB). Acceptable for a desktop app.</p>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>The embedded browser (BrowserView) that motivated this choice has not been built, and the desktop renderer has no voice input yet. Electron remains the choice for the shared React stack, the NSIS installer and <code>electron-updater</code>. The main process now owns API authentication (see decision 23).</p>
                 </div>
 
                 <h2>11. Ollama as Optional Installer Component</h2>
 
                 <div class="decision-section">
                     <h3>Decision</h3>
-                    <p>The NSIS installer has a single checkbox "Enable Volo AI" that downloads Ollama + Gemma during install.</p>
+                    <p>The NSIS installer has an "Install Volo AI (recommended)" page with a checkbox (ticked by default) that downloads Ollama + Gemma during install. Silent installs (<code>/S</code>) install it unless <code>/NOAI</code> is passed.</p>
 
                     <h3>Why</h3>
                     <ul>
-                        <li>Volo Desktop is ~80MB. Adding Ollama + model makes it ~2.5GB.</li>
+                        <li>Volo Desktop is ~80MB. Adding Ollama + model makes it roughly 2 GB.</li>
                         <li>Most users want the voice commands (small download). AI chat is a power feature.</li>
                         <li>Users who don't check the box get a fully functional app (just no chat)</li>
-                        <li>Can always enable later from Settings</li>
-                        <li>No separate Ollama install step — it's bundled inside Volo's directory</li>
+                        <li>The main process can install Ollama on demand, but the Settings button for it is not built yet (reinstall, or install Ollama yourself)</li>
+                        <li>The installer runs Ollama's own silent installer; Ollama lives in its standard per-user folder, not inside Volo's directory, and is not removed on uninstall</li>
                     </ul>
                 </div>
 
@@ -616,13 +631,16 @@
                         <li>Works on Windows, Mac, Linux identically</li>
                         <li>The ML training runs in a container too — no Python version conflicts</li>
                     </ul>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>This file is for local development only. Staging does not use it: the OracleHost deploy uses <code>docker-compose.oracle.yml</code> (the API container alone, host networking) against the platform's native Postgres and Redis. See <a href="api/deployment.html" style="color:var(--accent);">Deployment</a>.</p>
                 </div>
 
                 <h2>13. SNIPS Dataset + Custom Examples</h2>
 
                 <div class="decision-section">
                     <h3>Decision</h3>
-                    <p>Use the SNIPS NLU benchmark (MIT licensed) as base training data, supplemented with ~200 custom browser command examples.</p>
+                    <p>Use the SNIPS NLU benchmark (MIT licensed) as base training data, supplemented with custom browser command examples.</p>
 
                     <h3>Why</h3>
                     <ul>
@@ -632,6 +650,9 @@
                         <li>Custom examples cover browser-specific commands SNIPS doesn't have</li>
                         <li>Augmentation with filler words ("um", "uh") simulates real speech recognition output</li>
                     </ul>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>As built, the shipped model was trained on 377 custom and augmented examples (317 custom, 60 augmented); the SNIPS download is optional and was not used. The small, templated data is the main reason for the 71% held-out accuracy. A separate hand-written held-out set (<code>heldout_eval.json</code>, 100 phrasings) is kept out of training to measure honestly.</p>
                 </div>
 
                 <h2>14. Error Response Format (Dual Errors)</h2>
@@ -654,8 +675,11 @@
                         <li>Developer reads <code>internal_error</code> for debugging (exact failure point)</li>
                         <li>No need to dig through server logs for most issues</li>
                         <li>The error chain tells you exactly which layer failed</li>
-                        <li>Audit log stores the full chain for historical debugging</li>
+                        <li>An audit log table exists for the full chain (nothing writes to it yet)</li>
                     </ul>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p><code>internal_error</code> is omitted when <code>VOLO_ENVIRONMENT=production</code>; server errors are still logged and sent to Sentry.</p>
                 </div>
 
                 <h2>15. Soft Deletes Everywhere</h2>
@@ -672,6 +696,9 @@
                         <li>GDPR compliance — can prove data was "deleted" (set timestamp) while keeping audit</li>
                         <li>Queries filter with <code>WHERE deleted_at IS NULL</code> (indexed)</li>
                     </ul>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>Account deletion is now soft delete <em>plus</em> a purge: a daily job permanently erases accounts deactivated longer than <code>VOLO_ACCOUNT_RETENTION_DAYS</code> (default 30), cascading to their data, and de-identifies any audit-log rows. See decision 22.</p>
                 </div>
 
                 <h2>16. JWT with Session Table (not stateless)</h2>
@@ -690,11 +717,133 @@
 
                     <h3>Tradeoff</h3>
                     <p>Slightly slower than pure stateless JWT (Redis lookup). But revocability is non-negotiable for a real app.</p>
+
+                    <h3>Update (0.1.0, 2026-11-29)</h3>
+                    <p>Logout drops the Redis cache entry and is immediate. Logout-all, password reset and account deletion revoke the database sessions but leave cached entries, so an already-cached token can keep working until its cache entry expires. The fix (delete the cache keys on revocation) is not done yet.</p>
+                </div>
+
+                <h2>17. Host-Managed Redis (not app-local sidecar)</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Use the single host-managed Redis and Postgres on the OracleHost VM, shared with other apps. The Volo container uses host networking and connects to <code>127.0.0.1</code>.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>The platform contract keeps databases private to the host</li>
+                        <li>One Redis process is cheaper than one per app on a small VM</li>
+                        <li>If Redis is down the rate limiter fails open</li>
+                        <li>Alternatives rejected: an app-local sidecar (wastes memory) and a managed Redis (not in the free tier)</li>
+                    </ul>
+                </div>
+
+                <h2>18. No Login on the Landing Page</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>The landing page only converts visitors to downloads. Authentication happens in the desktop app and the extension.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Auth lives in the clients and the API, so a web login would need a whole dashboard with nothing to show</li>
+                        <li>Clean separation: landing page = marketing, app = product</li>
+                        <li>The landing page is a static site deployed separately (Cloudflare), with no backend</li>
+                    </ul>
+                </div>
+
+                <h2>19. Stateless Chat (No Conversation Memory)</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Each message to Ollama is independent: the prompt holds the question plus recent command history from the API, not earlier chat messages.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Keeps the prompt within Gemma 2B's 8192-token window and responses fast</li>
+                        <li>The feature is a search tool for your history, not a conversational assistant</li>
+                        <li>Tradeoff: follow-ups such as &quot;tell me more&quot; do not work</li>
+                    </ul>
+                </div>
+
+                <h2>20. Desktop AI: Resource Requirements and Limits</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Document the cost of a local 2B model instead of hiding it.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Roughly 8 GB RAM minimum and 3 GB disk with AI enabled; the model uses about 2.5 to 3 GB RAM while active</li>
+                        <li>Replies are capped at 256 tokens; about the last 20 commands are given as context</li>
+                        <li>Everything except chat works without AI, and the extension needs neither the desktop app nor the model</li>
+                    </ul>
+                </div>
+
+                <h2>21. Embedded SQL Migrations Applied at Startup</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>The API embeds <code>migrations/*.sql</code> and applies the pending ones itself when it starts (<code>VOLO_AUTO_MIGRATE</code>, default on). Versions are tracked in <code>schema_migrations</code>, each file runs in a transaction, and an advisory lock serialises concurrent starts.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>The OracleHost deploy has no separate migrate step, and a fresh staging database was empty</li>
+                        <li>Databases built by hand with the old psql workflow are adopted instead of re-migrated</li>
+                        <li>A failing migration aborts startup, so the deploy health check fails and the previous image can be redeployed</li>
+                        <li>A missing <code>users.settings</code> column once made <code>/settings</code> return 500 on a fresh database; migration 003 and the smoke test's settings round trip exist because of that</li>
+                    </ul>
+
+                    <h3>Tradeoff</h3>
+                    <p>No statements that cannot run in a transaction (for example <code>CREATE INDEX CONCURRENTLY</code>), and migrations must stay backward compatible for one release so a rollback still starts.</p>
+                </div>
+
+                <h2>22. Account Erasure: Soft Delete, Then a Daily Purge</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p><code>DELETE /auth/account</code> deactivates the account. A daily job erases accounts deactivated longer than <code>VOLO_ACCOUNT_RETENTION_DAYS</code> (default 30) and de-identifies audit-log rows (user id, IP, user agent, metadata).</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>Honours a deletion request without anyone running SQL, while leaving a short window for mistakes</li>
+                        <li>Child tables cascade from users; audit logs have no cascade and are kept for security forensics once de-identified</li>
+                        <li>An advisory lock keeps several API instances from purging at once; the job runs in one transaction</li>
+                        <li>Backups are kept for 60 days, so an erased account can remain in older backups until they expire</li>
+                    </ul>
+                </div>
+
+                <h2>23. The Desktop Main Process Owns API Authentication</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>The Electron main process registers the device, stores the session token (encrypted with <code>safeStorage</code>) and attaches it to requests. The renderer calls <code>window.volo.apiRequest</code>, which goes through an IPC proxy with an allow-list of methods, paths and headers.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>The packaged UI loads from <code>file://</code>, whose requests have <code>Origin: null</code> and would be blocked by the API's CORS policy</li>
+                        <li>The renderer never sees the token, so a compromised page cannot read or leak it</li>
+                        <li>It can only reach the one API origin baked in at build time</li>
+                        <li>Found while checking the desktop against staging: it had never authenticated and every protected call returned 401 behind demo fallbacks</li>
+                    </ul>
+                </div>
+
+                <h2>24. Staging and Release Channels</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Clients are built per channel. Staging and release builds require an HTTPS, non-localhost <code>VITE_API_URL</code> and fail without it. The staging extension carries a fixed manifest key (stable extension ID for CORS) and a &quot;(Staging)&quot; name; the staging desktop installer installs side by side with production and never auto-updates.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>A tester build must never point at localhost or silently update from production</li>
+                        <li>The CORS allow-list needs a stable extension origin; unpacked extensions otherwise get a per-machine ID</li>
+                        <li>Release builds must not carry a manifest key (the Chrome Web Store assigns the ID)</li>
+                        <li>The same API/staging environment is checked every 15 minutes by the smoke-test monitor</li>
+                    </ul>
                 </div>
 
             </div>
         </div>
-    </div>
     </div>
 </body>
 
