@@ -427,31 +427,34 @@
             <div class="content">
                 <div class="eyebrow">Machine Learning</div>
                 <h1>ML Pipeline</h1>
-                <p class="subtitle">DistilBERT fine-tuned for five-way intent classification and exported to ONNX for the Go API. It works end to end, but on unseen phrasings it is correct 71% of the time alone and 71% inside the deployed hybrid, where the model decides the intent. Treat it as a prototype.</p>
+                <p class="subtitle">DistilBERT fine-tuned for five-way intent classification and exported to ONNX for the Go API. It works end to end. Model 0.2.0 (retrained on varied phrasings) is correct 95% of the time alone on the held-out set and 88% on the cleaner second held-out set; the deployed hybrid scores 96% and 88% on the same sets. Still a pre-release: model-decided intents carry no site or query yet.</p>
                 <div class="stat-row">
                     <div class="stat-box"><div class="stat-num">5</div><div class="stat-label">Intent labels</div></div>
-                    <div class="stat-box"><div class="stat-num">377</div><div class="stat-label">Training examples</div></div>
-                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">71%</div><div class="stat-label">Model alone, held-out</div></div>
-                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">71%</div><div class="stat-label">Deployed hybrid, held-out</div></div>
+                    <div class="stat-box"><div class="stat-num">~2,700</div><div class="stat-label">Training examples (377 original + ~2,300 extra)</div></div>
+                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">88%</div><div class="stat-label">Model alone, heldout2 (clean set)</div></div>
+                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">88%</div><div class="stat-label">Deployed hybrid, heldout2 (96% on heldout)</div></div>
                 </div>
 
                 <section>
                     <div class="sec-head"><span class="num">01</span>
                         <h2>Read this before trusting the model</h2>
                     </div>
-                    <p class="sec-intro">The shipped model scores 100% on its own evaluation file. That number means nothing: the file is generated from the same templates as the training data. The honest test is <code>data/heldout_eval.json</code>, 100 hand-written phrasings that avoid those templates, scored on 2026-11-29 through the deployed staging API.</p>
+                    <p class="sec-intro">The shipped model scores 100% on its own evaluation file. That number means nothing: the file is generated from the same templates as the training data. The honest test is two hand-written held-out sets, scored on 2026-11-29 through the deployed staging API. Two hand-written sets are never trained on. <code>data/heldout_eval.json</code> (100 phrasings) shares some everyday sentence frames and sites with the 0.2.0 training data, so it flatters 0.2.0. <code>data/heldout2_eval.json</code> (75 phrasings) was written before the new training data, uses sites such as tumblr, flickr, zillow, arxiv, nasa and wikihow and keeps its sentence frames out of training: it is the honest generalisation test, so quote 88%, not 96%.</p>
                     <table>
                         <thead>
-                            <tr><th>Setup</th><th>Held-out accuracy</th></tr>
+                            <tr><th>Setup</th><th>Accuracy</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Rule parser only</td><td>27%</td></tr>
-                            <tr><td>ONNX model only</td><td><strong>71%</strong> (search 20/20, browser-control 18/20, navigate 12/20, open-and-play 14/20, open-and-search 7/20)</td></tr>
-                            <tr><td>Previous hybrid policy (rules first, model overrides only if more confident)</td><td>52%</td></tr>
-                            <tr><td><strong>Deployed hybrid</strong> (model decides, rules only for browser-control)</td><td><strong>71%</strong> (71/100; search 20/20, browser-control 18/20, open-and-play 14/20, navigate 12/20, open-and-search 7/20)</td></tr>
+                            <tr><td>Rule parser only</td><td>27% (heldout)</td></tr>
+                            <tr><td>Model 0.1.0 alone (original templated data)</td><td>71% on heldout, 37% on heldout2</td></tr>
+                            <tr><td>Previous hybrid policy with model 0.1.0 (rules first, model overrides only if more confident)</td><td>52% on heldout</td></tr>
+                            <tr><td>Model-first hybrid with model 0.1.0</td><td>71% on heldout (71/100)</td></tr>
+                            <tr><td>Model 0.2.0 alone (int8 ONNX, retrained on varied phrasings)</td><td>95% on heldout, <strong>88% on heldout2</strong></td></tr>
+                            <tr><td><strong>Deployed hybrid with model 0.2.0</strong> (model decides, rules only for browser-control), heldout</td><td><strong>96%</strong> (96/100; browser-control 20/20, navigate 20/20, open-and-play 20/20, open-and-search 17/20, search 19/20)</td></tr>
+                            <tr><td><strong>Deployed hybrid with model 0.2.0</strong>, heldout2 (the clean set)</td><td><strong>88%</strong> (66/75; browser-control 14/15, navigate 11/15, open-and-play 14/15, open-and-search 12/15, search 15/15)</td></tr>
                         </tbody>
                     </table>
-                    <p><strong>Known limitation.</strong> The model itself is right 71% of the time on unseen phrasing, and the deployed hybrid now matches it because the model decides the intent (rules only win for exact browser-control commands). Remaining errors are model mistakes, mostly open-and-search, navigate and open-and-play predicted as search. A model-decided intent carries no site, query or URL, since entity extraction for it is not built yet. The previous rules-first policy scored 52% and is replaced. The model is a prototype, not production-grade. It improves nothing the browser extension does today, because the extension executes commands with its own local rules (see Intent Parser).</p>
+                    <p><strong>Known limitation.</strong> The 88% on heldout2 is the number to trust. Most remaining misses are sites the model has never seen (arxiv, nasa, wikihow, wolfram alpha, goodreads and similar) being read as plain search. A model-decided intent still carries no site, query or URL, because entity extraction for it is not built yet (the rules' entities are kept only when rules and model agree on the intent). The templated eval.json 100% remains meaningless. History: model 0.1.0 was trained on only 377 small templated examples and scored 71% on heldout (37% on heldout2); the first deployed hybrid scored 52% and the model-first policy lifted it to 71%; retraining as 0.2.0 on about 2,300 extra, more varied phrasings (<code>scripts/generate_extra.py</code>) brought the deployed system to 96% on heldout and 88% on heldout2. The earlier rules-first policy lost because the model was under-confident and loose rules such as &quot;open X&quot; claimed 0.9 but were often wrong; it was replaced by model-first. The model improves nothing the browser extension does today, because the extension executes commands with its own local rules (see Intent Parser).</p>
                 </section>
 
                 <section>
@@ -462,9 +465,9 @@
                     <div class="diagram">
                         <pre class="mermaid">
 graph LR
-    Data["Dataset<br/><i>377 train / 67 eval</i>"] --> Train["Fine-tune<br/><i>DistilBERT, 8 epochs max</i>"]
+    Data["Dataset<br/><i>377 + ~2,300 extra train</i>"] --> Train["Fine-tune<br/><i>DistilBERT, 8 epochs max</i>"]
     Train --> Export["Export ONNX<br/><i>fp32 + int8, parity-checked</i>"]
-    Export --> Rel["GitHub release<br/><i>model-0.1.0 + SHA-256</i>"]
+    Export --> Rel["GitHub release<br/><i>model-0.2.0 + SHA-256</i>"]
     Rel --> CI["Deploy workflow<br/><i>download, verify, bake into image</i>"]
     CI --> Go["Go API<br/><i>ONNX Runtime, -tags onnx</i>"]
             </pre>
@@ -483,7 +486,9 @@ graph LR
                         <tbody>
                             <tr><td><code>data/train.json</code></td><td>377 (317 custom, 60 augmented with filler words)</td><td>Training. By label: search 157, open-and-search 106, open-and-play 48, navigate 46, browser-control 20</td></tr>
                             <tr><td><code>data/eval.json</code></td><td>67</td><td>Templated evaluation during training (do not trust its score)</td></tr>
-                            <tr><td><code>data/heldout_eval.json</code></td><td>100</td><td>Hand-written phrasings kept <strong>out of training</strong>: the honest measurement</td></tr>
+                            <tr><td><code>data/extra_train.json</code>, <code>data/extra_eval.json</code></td><td>about 2,300 extra</td><td>Generated by <code>scripts/generate_extra.py</code> (many more sentence frames, about 80 sites, more topics and media, polite and hesitant wrappers) and added to the original set for model 0.2.0</td></tr>
+                            <tr><td><code>data/heldout_eval.json</code></td><td>100</td><td>Hand-written phrasings kept <strong>out of training</strong>. Shares some everyday frames and sites with the extra data, so it flatters 0.2.0</td></tr>
+                            <tr><td><code>data/heldout2_eval.json</code></td><td>75</td><td>Hand-written before the extra data, with unseen sites and sentence frames kept out of training: the honest generalisation test</td></tr>
                         </tbody>
                     </table>
                     <p><code>prepare_dataset.py</code> can add the SNIPS benchmark (MIT licensed, remapped to Volo's labels), but that download is optional and the data actually used for the shipped model contains no SNIPS rows, only custom examples and their augmentations. Augmentation adds filler words (&quot;um&quot;, &quot;uh&quot;, &quot;like&quot;) to roughly a fifth of the examples to mimic speech-recognition output.</p>
@@ -500,7 +505,8 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install transformers datasets accelerate onnx onnxruntime pandas numpy scikit-learn pyyaml tqdm
 
 python scripts/prepare_dataset.py    <span class="cm"># data/train.json, data/eval.json</span>
-python scripts/train.py              <span class="cm"># about 2 min on CPU for this dataset</span>
+python scripts/generate_extra.py     <span class="cm"># data/extra_train.json, data/extra_eval.json</span>
+python scripts/train.py              <span class="cm"># loads the extra files when present; about 8 min on CPU</span>
 python scripts/export_onnx.py        <span class="cm"># fp32 + int8 ONNX, verifies parity with PyTorch</span>
 
 <span class="cm"># install into the API (the .onnx is gitignored)</span>
@@ -525,7 +531,7 @@ cp models/volo-intent-quantized.onnx ../volo-api/models/intent.onnx</code></pre>
                     </div>
                     <p class="sec-intro">The API reads three things from <code>VOLO_MODEL_PATH</code>: <code>intent.onnx</code>, <code>model-config.json</code> and <code>tokenizer/vocab.txt</code>.</p>
                     <ul>
-                        <li><code>intent.onnx</code> is gitignored. It is published once as the <code>model-0.1.0</code> GitHub pre-release asset with a <code>.sha256</code> file; bump the minor version (for example <code>model-0.2.0</code>) when the model is retrained and point <code>MODEL_RELEASE_TAG</code> at it.</li>
+                        <li><code>intent.onnx</code> is gitignored. It is published as a <code>model-X.Y.Z</code> GitHub pre-release asset with a <code>.sha256</code> file. The current release is <code>model-0.2.0</code> (replacing <code>model-0.1.0</code>), the default tag in the deploy workflow; bump the minor version when the model is retrained and set the <code>MODEL_RELEASE_TAG</code> variable to override.</li>
                         <li>The deploy workflow downloads the asset, verifies the checksum and fails if the release is missing, so a deploy can never silently fall back to rules-only. The Dockerfile then copies <code>models/</code> into the image.</li>
                         <li>The Go side uses ONNX Runtime behind the <code>onnx</code> build tag with a pure-Go WordPiece tokenizer; details and the Linux/glibc image on the Intent Parser and Deployment pages.</li>
                         <li>Verify on the real model: <code>CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent</code> (with <code>VOLO_ONNXRUNTIME_LIB</code> set).</li>
@@ -536,13 +542,14 @@ cp models/volo-intent-quantized.onnx ../volo-api/models/intent.onnx</code></pre>
                     <div class="sec-head"><span class="num">06</span>
                         <h2>Re-measuring and next steps</h2>
                     </div>
-                    <p class="sec-intro">Re-measure after any change to the model or the hybrid policy.</p>
-                    <pre>python scripts/eval_api.py https://api.example.com    <span class="cm"># standard library only; scores the whole deployed system</span></pre>
-                    <p>The script registers a throwaway device, sends each held-out phrasing to <code>POST /command</code>, compares the returned action with the label and clears that device's history. Keep <code>heldout_eval.json</code> out of training so it stays honest.</p>
+                    <p class="sec-intro">Re-measure after any change to the model or the hybrid policy. Pass the second set as an optional argument.</p>
+                    <pre>python scripts/eval_api.py https://api.example.com                          <span class="cm"># heldout_eval.json; standard library only, scores the whole deployed system</span>
+python scripts/eval_api.py https://api.example.com data/heldout2_eval.json  <span class="cm"># the clean set</span></pre>
+                    <p>The script registers a throwaway device, sends each held-out phrasing to <code>POST /command</code>, compares the returned action with the label and clears that device's history. Keep both held-out files out of training so they stay honest.</p>
                     <ul>
-                        <li>Collect real, opt-in transcripts and retrain on more varied data with more epochs</li>
+                        <li>Collect real, opt-in transcripts and retrain on more varied data; most remaining misses are unseen sites read as search</li>
                         <li>Add entity extraction (site and query) so a model-decided intent can build a URL</li>
-                        <li>Re-run the held-out evaluation after each retrain (the hybrid policy is already model-first since 2026-11-29)</li>
+                        <li>Re-run both held-out evaluations after each retrain (the hybrid policy is already model-first since 2026-11-29; 0.2.0 deployed the same day)</li>
                     </ul>
                 </section>
 

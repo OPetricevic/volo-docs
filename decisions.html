@@ -413,7 +413,10 @@
                     </ul>
 
                     <h3>Update (0.1.0, 2026-11-29)</h3>
-                    <p>Measured on 100 unseen, hand-written phrasings: rules only 27%, ONNX model only 71%, and the hybrid built on the original decision (rules first, model only if more confident) 52%. It lost to the model alone because the model is under-confident (correct answers often score 0.3 to 0.7) and loose rules such as &quot;open X&quot; claimed 0.9 but were wrong more often than right. On 2026-11-29 the policy was changed to model-first: exact browser-control commands go to the rules and are final; otherwise the model's intent wins; when model and rules agree the rules' site, query and URL are kept; when they disagree the model's intent is returned without entities. Measured through the deployed staging API, the new policy scores 71% (71/100), equal to the model alone. Model-decided intents still carry no site or query, the extension still executes with its own local rules, and the next steps are more varied training data, retraining and entity extraction. The two-stage architecture stands, but the original quality claims were not met. See <a href="api/intent-parser.html" style="color:var(--accent);">Intent Parser</a>.</p>
+                    <p>Measured on 100 unseen, hand-written phrasings: rules only 27%, ONNX model only 71%, and the hybrid built on the original decision (rules first, model only if more confident) 52%. It lost to the model alone because the model is under-confident (correct answers often score 0.3 to 0.7) and loose rules such as &quot;open X&quot; claimed 0.9 but were wrong more often than right. On 2026-11-29 the policy was changed to model-first: exact browser-control commands go to the rules and are final; otherwise the model's intent wins; when model and rules agree the rules' site, query and URL are kept; when they disagree the model's intent is returned without entities. Measured through the deployed staging API, the new policy scores 71% (71/100), equal to the model alone. Model-decided intents still carry no site or query, the extension still executes with its own local rules, and the next steps are more varied training data, retraining and entity extraction. The two-stage architecture stands, but the original quality claims were not met at 0.1.0. See <a href="api/intent-parser.html" style="color:var(--accent);">Intent Parser</a>.</p>
+
+                    <h3>Update (model 0.2.0, 2026-11-29)</h3>
+                    <p>The model was retrained as release <code>model-0.2.0</code> (replacing <code>model-0.1.0</code>) with about 2,300 extra, more varied phrasings from <code>scripts/generate_extra.py</code> (many more sentence frames, about 80 sites, more topics and media, polite and hesitant wrappers) added to the original templated set, and deployed to staging the same day. Two hand-written held-out sets are never trained on: <code>heldout_eval.json</code> (100 phrasings, which shares some everyday frames and sites with the new data and so flatters 0.2.0) and the new <code>heldout2_eval.json</code> (75 phrasings, written before the new data, with unseen sites and sentence frames: the honest generalisation test). Model alone: 0.1.0 scored 71% and 37%, 0.2.0 scores 95% and 88%. Deployed system through the staging API: 96% on heldout (browser-control 20/20, navigate 20/20, open-and-play 20/20, open-and-search 17/20, search 19/20) and 88% on heldout2 (66/75). The history for the deployed system is 52% (rules-first policy), 71% (model-first policy), then 96% and 88% (retrained model). Remaining misses are mostly sites the model has never seen being read as plain search, and model-decided intents still carry no site or query because entity extraction is not built. The model-first policy decision stands.</p>
                 </div>
 
                 <h2>2. DistilBERT (not GPT, not TinyBERT)</h2>
@@ -425,7 +428,7 @@
                     <h3>Why</h3>
                     <ul>
                         <li>Small enough for CPU inference in ~8ms</li>
-                        <li>Large enough for a five-way intent classifier (the original 92-96% estimate was not achieved on unseen phrasings: 71% measured with the current 377-example dataset)</li>
+                        <li>Large enough for a five-way intent classifier (the original 92-96% estimate was not achieved on unseen phrasings: 71% measured with the original 377-example dataset; the 0.2.0 retrain on about 2,700 examples reached 95% on heldout and 88% on the cleaner heldout2)</li>
                         <li>Well-documented, MIT licensed, good for thesis citations</li>
                         <li>ONNX export is straightforward</li>
                         <li>No GPU required anywhere in the pipeline</li>
@@ -658,7 +661,7 @@
                     </ul>
 
                     <h3>Update (0.1.0, 2026-11-29)</h3>
-                    <p>As built, the shipped model was trained on 377 custom and augmented examples (317 custom, 60 augmented); the SNIPS download is optional and was not used. The small, templated data is the main reason for the 71% held-out accuracy. A separate hand-written held-out set (<code>heldout_eval.json</code>, 100 phrasings) is kept out of training to measure honestly.</p>
+                    <p>As built, the shipped model was trained on 377 custom and augmented examples (317 custom, 60 augmented); the SNIPS download is optional and was not used. The small, templated data was the main reason for the 71% held-out accuracy of model 0.1.0 (it was later addressed by the 0.2.0 retrain, see the 0.2.0 update under Decision 1). A separate hand-written held-out set (<code>heldout_eval.json</code>, 100 phrasings) is kept out of training to measure honestly.</p>
                 </div>
 
                 <h2>14. Error Response Format (Dual Errors)</h2>

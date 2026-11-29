@@ -347,7 +347,7 @@
 
             <div class="content">
                 <h1>Intent Parser</h1>
-                <p class="lead">A hybrid parser turns a voice transcript into a structured command: the ONNX DistilBERT model decides the intent, and the rules only win for precise browser-control commands. The model exists and runs in production images, but its measured quality is modest; the numbers are on this page.</p>
+                <p class="lead">A hybrid parser turns a voice transcript into a structured command: the ONNX DistilBERT model decides the intent, and the rules only win for precise browser-control commands. The model exists and runs in production images, and after the 0.2.0 retrain it scores 96% and 88% on two unseen hand-written sets; the numbers and caveats are on this page.</p>
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">01</span>
@@ -375,19 +375,22 @@ graph TD
                         <span class="section-num">02</span>
                         <h2>Measured accuracy (read this first)</h2>
                     </div>
-                    <p>The shipped model reports 100% on its own templated evaluation set, which means nothing: that set is built from the same templates as the training data. The honest number comes from <code>volo-model/data/heldout_eval.json</code>, 100 hand-written phrasings that avoid the training templates, scored on 2026-11-29 with <code>python scripts/eval_api.py</code> against the staging API (so it measures the whole deployed system).</p>
+                    <p>The shipped model reports 100% on its own templated evaluation set, which means nothing: that set is built from the same templates as the training data. The honest numbers come from two hand-written sets in <code>volo-model/data/</code>, scored on 2026-11-29 with <code>python scripts/eval_api.py</code> against the staging API (so they measure the whole deployed system). Two hand-written sets are never trained on. <code>data/heldout_eval.json</code> (100 phrasings) shares some everyday sentence frames and sites with the 0.2.0 training data, so it flatters 0.2.0. <code>data/heldout2_eval.json</code> (75 phrasings) was written before the new training data, uses sites such as tumblr, flickr, zillow, arxiv, nasa and wikihow and keeps its sentence frames out of training: it is the honest generalisation test, so quote 88%, not 96%.</p>
                     <table>
                         <thead>
-                            <tr><th>Setup</th><th>Held-out accuracy (100 phrasings)</th></tr>
+                            <tr><th>Setup</th><th>Accuracy</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Rule parser only</td><td>27%</td></tr>
-                            <tr><td>ONNX model only</td><td><strong>71%</strong> (search 20/20, browser-control 18/20, navigate 12/20, open-and-play 14/20, open-and-search 7/20)</td></tr>
-                            <tr><td>Previous hybrid policy (rules first, model overrides only if more confident)</td><td>52%</td></tr>
-                            <tr><td><strong>Deployed hybrid</strong> (model decides, rules only for browser-control)</td><td><strong>71%</strong> (71/100; search 20/20, browser-control 18/20, open-and-play 14/20, navigate 12/20, open-and-search 7/20)</td></tr>
+                            <tr><td>Rule parser only</td><td>27% (heldout)</td></tr>
+                            <tr><td>Model 0.1.0 alone (original templated data)</td><td>71% on heldout, 37% on heldout2</td></tr>
+                            <tr><td>Previous hybrid policy with model 0.1.0 (rules first, model overrides only if more confident)</td><td>52% on heldout</td></tr>
+                            <tr><td>Model-first hybrid with model 0.1.0</td><td>71% on heldout (71/100)</td></tr>
+                            <tr><td>Model 0.2.0 alone (int8 ONNX, retrained on varied phrasings)</td><td>95% on heldout, <strong>88% on heldout2</strong></td></tr>
+                            <tr><td><strong>Deployed hybrid with model 0.2.0</strong> (model decides, rules only for browser-control), heldout</td><td><strong>96%</strong> (96/100; browser-control 20/20, navigate 20/20, open-and-play 20/20, open-and-search 17/20, search 19/20)</td></tr>
+                            <tr><td><strong>Deployed hybrid with model 0.2.0</strong>, heldout2 (the clean set)</td><td><strong>88%</strong> (66/75; browser-control 14/15, navigate 11/15, open-and-play 14/15, open-and-search 12/15, search 15/15)</td></tr>
                         </tbody>
                     </table>
-                    <p><strong>Known limitation.</strong> The model itself is right 71% of the time on unseen phrasing, so the deployed system inherits its mistakes: the remaining errors are mostly open-and-search, navigate and open-and-play phrasings predicted as search. Also, an intent that the model decides carries no site, query or URL, because entity extraction for model-decided intents is not built yet (the rules' entities are kept only when the rules and the model agree on the intent). The model was trained on 377 small, templated examples and is a prototype, not production-grade. The old policy limitation is fixed: the previous rules-first policy scored 52% because the model is under-confident (correct answers often score 0.3 to 0.7) and loose rules such as &quot;open X&quot; claimed 0.9 but were wrong more often than right, so the model's correct answers were discarded. Next steps: more varied training data and retraining, then entity extraction for model-decided intents.</p>
+                    <p><strong>Known limitation.</strong> The 88% on heldout2 is the number to trust. Most remaining misses are sites the model has never seen (arxiv, nasa, wikihow, wolfram alpha, goodreads and similar) being read as plain search. A model-decided intent still carries no site, query or URL, because entity extraction for it is not built yet (the rules' entities are kept only when rules and model agree on the intent). The templated eval.json 100% remains meaningless. History: model 0.1.0 was trained on only 377 small templated examples and scored 71% on heldout (37% on heldout2); the first deployed hybrid scored 52% and the model-first policy lifted it to 71%; retraining as 0.2.0 on about 2,300 extra, more varied phrasings (<code>scripts/generate_extra.py</code>) brought the deployed system to 96% on heldout and 88% on heldout2. The earlier rules-first policy lost because the model was under-confident and loose rules such as &quot;open X&quot; claimed 0.9 but were often wrong; it was replaced by model-first. Next steps: collect real opt-in transcripts, retrain, then build entity extraction for model-decided intents.</p>
                 </div>
 
                 <div class="section">
@@ -480,7 +483,7 @@ graph LR
                             <tr><td>Model files</td><td><code>intent.onnx</code>, <code>model-config.json</code> and <code>tokenizer/vocab.txt</code> in <code>VOLO_MODEL_PATH</code> (default <code>./models</code>, <code>/app/models</code> in the image). If any is missing the API logs it and runs rules-only.</td></tr>
                             <tr><td>Tokenizer</td><td>A Go implementation of BERT's basic tokenizer plus greedy longest-match WordPiece (<code>##</code> continuations), CLS/SEP, padded or truncated to 64. Tests check it against HuggingFace token ids and the ONNX output against Python predictions.</td></tr>
                             <tr><td>Concurrency</td><td>One session guarded by a mutex; concurrent requests are safe (covered by tests).</td></tr>
-                            <tr><td>Distribution</td><td><code>intent.onnx</code> is gitignored (64 MB). It is published as the <code>model-0.1.0</code> GitHub pre-release asset with a SHA-256 file; the deploy workflow downloads it, verifies the checksum (a missing model fails the deploy) and the Dockerfile copies it into the image.</td></tr>
+                            <tr><td>Distribution</td><td><code>intent.onnx</code> is gitignored (64 MB). It is published as a <code>model-X.Y.Z</code> GitHub pre-release asset with a SHA-256 file (current release <code>model-0.2.0</code>, which replaced <code>model-0.1.0</code>); the deploy workflow downloads it, verifies the checksum (a missing model fails the deploy) and the Dockerfile copies it into the image.</td></tr>
                         </tbody>
                     </table>
                     <pre><span class="cm"># Build the production image variant locally</span>
