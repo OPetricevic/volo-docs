@@ -372,7 +372,7 @@
                         <pre class="mermaid">
 graph TD
     Dev(["git push to main"]) --> CI["GitHub Actions<br/><i>tests, build linux/arm64 image</i>"]
-    CI --> GHCR["GHCR<br/><i>ghcr.io/&lt;owner&gt;/volo-api:&lt;commit sha&gt;</i>"]
+    CI --> GHCR["GHCR<br/><i>ghcr.io/OWNER/volo-api, tagged with the commit sha</i>"]
     CI -->|"SSH as narrow deploy user"| Host
     subgraph Host ["OracleHost VM (arm64)"]
         Deploy["deploy-oracle-app<br/><i>pulls image, docker compose up</i>"]

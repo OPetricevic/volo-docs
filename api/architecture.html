@@ -419,11 +419,11 @@ graph TD
                     <div class="diagram">
                         <pre class="mermaid">
 graph LR
-    A["Load config<br/><i>VOLO_* env</i>"] --> B["Refuse default JWT secret<br/><i>production only</i>"]
+    A["Load config<br/><i>environment variables</i>"] --> B["Refuse default JWT secret<br/><i>production only</i>"]
     B --> C["Sentry init<br/><i>if DSN set</i>"]
     C --> D["Connect + ping Postgres"]
     D --> E["Apply migrations<br/><i>VOLO_AUTO_MIGRATE</i>"]
-    E --> F["Start purge job<br/><i>if retention > 0</i>"]
+    E --> F["Start purge job<br/><i>if retention is set</i>"]
     F --> G["Connect + ping Redis"]
     G --> H["Serve :8080"]
             </pre>
