@@ -317,7 +317,7 @@
             <a href="../index.html" class="sidebar-logo">
                 <div class="dot"></div>
                 <span>Volo</span>
-                <span class="ver">docs</span>
+                <span class="ver">v0.1.0</span>
             </a>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Getting Started</div>
@@ -335,6 +335,7 @@
                 <a href="testing.html" class="sidebar-link">Testing</a>
                 <a href="deployment.html" class="sidebar-link active">Deployment</a>
                 <a href="observability.html" class="sidebar-link">Observability</a>
+                <a href="operations.html" class="sidebar-link">Operations</a>
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Clients</div>
@@ -360,28 +361,32 @@
 
             <div class="content">
                 <h1>Deployment</h1>
-                <p class="lead">Single VM deployment with Docker Compose. Caddy handles TLS automatically via Let's Encrypt. One command brings up the full stack.</p>
-
+                <p class="lead">Staging runs a Docker image built by GitHub Actions on an ARM64 OracleHost VM behind Caddy, deployed over SSH and verified by a smoke test. Production is not deployed yet.</p>
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">01</span>
-                        <h2>Infrastructure</h2>
+                        <h2>Where it runs</h2>
                     </div>
+                    <p>The staging API runs on a single ARM64 VM (OracleHost, Ampere A1) that also hosts other applications. The platform owns PostgreSQL 16, Redis and Caddy as native services; Volo contributes one Docker container. Production is <strong>not deployed yet</strong>; this page describes staging and what production still needs. Hostnames below are placeholders.</p>
                     <div class="mermaid-wrapper">
                         <pre class="mermaid">
 graph TD
-    Internet(["🌐 Internet"])
-    Internet -->|":443 HTTPS"| Caddy
-
-    subgraph VM ["Oracle Cloud VM (Ampere A1)"]
-        Caddy["🔒 Caddy<br/><i>Auto-TLS · Reverse Proxy</i>"]
-        Caddy -->|"api.volo.domain"| API["⚡ Go API<br/><i>:8080</i>"]
-        Caddy -->|"volo.domain"| Static["📄 Landing Page<br/><i>Static files</i>"]
-        API --> PG[("PostgreSQL<br/><i>:5432</i>")]
-        API --> Redis[("Redis<br/><i>:6379</i>")]
-        Prom["📊 Prometheus<br/><i>:9090</i>"] --> API
-        Grafana["📈 Grafana<br/><i>:3000</i>"] --> Prom
+    Dev(["git push to main"]) --> CI["GitHub Actions<br/><i>tests, build linux/arm64 image</i>"]
+    CI --> GHCR["GHCR<br/><i>ghcr.io/&lt;owner&gt;/volo-api:&lt;commit sha&gt;</i>"]
+    CI -->|"SSH as narrow deploy user"| Host
+    subgraph Host ["OracleHost VM (arm64)"]
+        Deploy["deploy-oracle-app<br/><i>pulls image, docker compose up</i>"]
+        Caddy["Caddy (platform)<br/><i>TLS, reverse proxy</i>"]
+        API["volo-api container<br/><i>host network, :PORT</i>"]
+        PG[("PostgreSQL 16<br/><i>native</i>")]
+        RD[("Redis<br/><i>native</i>")]
+        Deploy --> API
+        Caddy -->|"api.example.com"| API
+        API --> PG
+        API --> RD
     end
+    Users(["Extension / Desktop"]) -->|"HTTPS"| Caddy
+    CI -->|"smoke test"| Caddy
                         </pre>
                     </div>
                 </div>
@@ -389,116 +394,137 @@ graph TD
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">02</span>
-                        <h2>VM Requirements</h2>
+                        <h2>The image</h2>
                     </div>
+                    <p><code>volo-api/Dockerfile</code> is a three-stage build. ONNX Runtime does not work on Alpine/musl, so the image is glibc-based and built with cgo.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Resource</th>
-                                <th>Minimum</th>
-                                <th>Recommended</th>
-                            </tr>
+                            <tr><th>Stage</th><th>What it does</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>CPU</td>
-                                <td>1 vCPU</td>
-                                <td>2 vCPU</td>
-                            </tr>
-                            <tr>
-                                <td>RAM</td>
-                                <td>1 GB</td>
-                                <td>2 GB</td>
-                            </tr>
-                            <tr>
-                                <td>Storage</td>
-                                <td>10 GB</td>
-                                <td>20 GB</td>
-                            </tr>
-                            <tr>
-                                <td>OS</td>
-                                <td>Any Linux</td>
-                                <td>Ubuntu 22.04 LTS</td>
-                            </tr>
-                            <tr>
-                                <td>Ports</td>
-                                <td>80, 443</td>
-                                <td>80, 443, 3000 (Grafana)</td>
-                            </tr>
+                            <tr><td><code>ort</code></td><td>Extracts <code>libonnxruntime.so</code> (1.31.0, must match <code>onnxruntime_go</code>) from the official Python wheel for the build platform, so the same Dockerfile serves arm64 and amd64</td></tr>
+                            <tr><td><code>builder</code></td><td><code>golang:1.26-bookworm</code>, <code>CGO_ENABLED=1 go build -tags onnx ./cmd/server</code></td></tr>
+                            <tr><td>runtime</td><td><code>debian:bookworm-slim</code> plus <code>ca-certificates</code> and <code>curl</code>; copies the binary, <code>migrations/</code> and <code>models/</code>; sets <code>VOLO_ONNXRUNTIME_LIB</code> and <code>VOLO_MODEL_PATH=/app/models</code>; exposes 8080</td></tr>
                         </tbody>
                     </table>
+                    <p>The model (<code>intent.onnx</code>, 64 MB) is not in git. CI downloads it from the <code>model-0.1.0</code> GitHub pre-release, verifies its SHA-256 and the Dockerfile bakes it into the image. A missing model fails the deploy on purpose, otherwise the API would silently run rules-only. Because the host is aarch64, images are built on a native ARM runner; an amd64 image would die with <code>exec format error</code>.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">03</span>
-                        <h2>Deploy Steps</h2>
+                        <h2>GitHub Actions</h2>
                     </div>
-                    <p>First-time setup on a fresh VM.</p>
-                    <pre><span class="cm"># 1. SSH into VM</span>
-ssh user@your-vm-ip
-
-<span class="cm"># 2. Install Docker</span>
-curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker $USER
-
-<span class="cm"># 3. Clone repo</span>
-git clone &lt;your-repo&gt; /opt/volo &amp;&amp; cd /opt/volo
-
-<span class="cm"># 4. Configure environment</span>
-cp .env.example .env &amp;&amp; nano .env
-
-<span class="cm"># 5. Start everything</span>
-docker compose -f docker-compose.prod.yml up -d --build
-
-<span class="cm"># 6. Verify</span>
-curl https://api.volo.yourdomain.com/health
-<span class="cm"># → {"data":{"status":"ok"}}</span></pre>
+                    <table>
+                        <thead>
+                            <tr><th>Workflow</th><th>Trigger</th><th>What it does</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>ci.yml</code></td><td>Pull request, push to main</td><td>API vet + race tests (real Postgres via Docker) + ONNX compile check, arm64 image build (no push), extension, desktop and landing type-check/test/build. Never deploys.</td></tr>
+                            <tr><td><code>deploy-backend-oracle.yml</code></td><td>Push to main touching <code>volo-api/**</code>; manual</td><td>Tests, fetch + verify model, build and push the arm64 image to GHCR, SSH to the host as the narrow deploy user, run <code>deploy-oracle-app</code>, then the smoke test. Manual runs choose <code>dev</code> (staging) or <code>production</code> (main only, protected by the environment's required reviewers). Rollback: run it manually with <code>image_tag</code> set to an earlier commit SHA; it skips tests and build and redeploys that image.</td></tr>
+                            <tr><td><code>staging-monitor.yml</code></td><td>Every 15 minutes; manual</td><td>Runs the smoke test against staging with a fixed device id so monitoring does not create a new device each run</td></tr>
+                            <tr><td><code>build-staging-clients.yml</code></td><td>Manual</td><td>Builds the staging extension zip and the unsigned Windows installer against the staging API and attaches them to the run as artifacts (kept 14 days). Publishes nothing.</td></tr>
+                        </tbody>
+                    </table>
+                    <p>Deploys of one environment never overlap (<code>concurrency</code> group per target). The pipeline is configured with GitHub environment <em>variables</em> (<code>ORACLE_HOST</code>, <code>ORACLE_USER</code>, <code>ORACLE_APP_ID</code>, <code>ORACLE_API_DOMAIN</code>, <code>GHCR_IMAGE</code>, <code>SMOKE_ORIGIN</code>) and <em>secrets</em> (<code>ORACLE_SSH_KEY</code>, <code>ORACLE_KNOWN_HOSTS</code>, which pins the host key). Real values are kept in GitHub and in private infrastructure notes, never in the repository or on this site.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">04</span>
-                        <h2>Updates</h2>
+                        <h2>Server configuration</h2>
                     </div>
-                    <pre><span class="cm"># Pull + rebuild API only</span>
-cd /opt/volo &amp;&amp; git pull
-docker compose -f docker-compose.prod.yml up -d --build volo-api
-
-<span class="cm"># Hot-swap ONNX model (no rebuild needed)</span>
-scp models/intent.onnx user@vm:/opt/volo/api/models/
-docker compose restart volo-api</pre>
+                    <p><code>docker-compose.oracle.yml</code> is the app-slot compose file used by <code>deploy-oracle-app</code>: one <code>api</code> service, host networking, env file from <code>/etc/apps/&lt;app-id&gt;/</code>, a <code>curl</code> healthcheck against <code>/api/health</code> and a 512 MB memory limit. It deliberately contains no database or proxy. The API reads these variables (each also has the un-prefixed alias in parentheses):</p>
+                    <table>
+                        <thead>
+                            <tr><th>Variable</th><th>Default</th><th>Notes</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>VOLO_PORT</code> (<code>PORT</code>)</td><td>8080</td><td>Listen port</td></tr>
+                            <tr><td><code>VOLO_DATABASE_URL</code> (<code>DATABASE_URL</code>)</td><td>local Postgres</td><td>Staging uses a separate database from production</td></tr>
+                            <tr><td><code>VOLO_REDIS_ADDR</code>, <code>VOLO_REDIS_PASSWORD</code></td><td>localhost:6379</td><td>Host-managed Redis</td></tr>
+                            <tr><td><code>VOLO_JWT_SECRET</code> (<code>JWT_SECRET</code>)</td><td>dev placeholder</td><td>Required; production refuses to start with the default. Use a different secret per environment.</td></tr>
+                            <tr><td><code>VOLO_CORS_ORIGINS</code> (<code>CORS_ALLOWED_ORIGINS</code>)</td><td><code>*</code></td><td>Comma-separated allow-list, e.g. the extension's <code>chrome-extension://&lt;id&gt;</code> and the landing origin. The smoke test fails on <code>*</code>.</td></tr>
+                            <tr><td><code>VOLO_ENVIRONMENT</code> (<code>APP_ENV</code>)</td><td>development</td><td><code>production</code> enables the secret check and hides <code>internal_error</code></td></tr>
+                            <tr><td><code>VOLO_AUTO_MIGRATE</code> (<code>AUTO_MIGRATE</code>)</td><td>true</td><td>Apply embedded SQL migrations at startup</td></tr>
+                            <tr><td><code>VOLO_ACCOUNT_RETENTION_DAYS</code></td><td>30</td><td>Days before a deactivated account is purged (0 disables)</td></tr>
+                            <tr><td><code>VOLO_MODEL_PATH</code>, <code>VOLO_ONNXRUNTIME_LIB</code></td><td>/app/models, /usr/local/lib/libonnxruntime.so</td><td>Set by the image</td></tr>
+                            <tr><td><code>VOLO_SENTRY_DSN</code>, <code>VOLO_LOG_LEVEL</code></td><td>empty, info</td><td>Optional</td></tr>
+                            <tr><td><code>VOLO_GOOGLE_CLIENT_ID</code>/<code>_SECRET</code>, <code>VOLO_RESEND_API_KEY</code>, <code>VOLO_RESET_PASSWORD_URL</code>, <code>VOLO_VERIFY_EMAIL_URL</code></td><td>empty</td><td>Sign-in and email; not configured on staging</td></tr>
+                        </tbody>
+                    </table>
+                    <p><code>scripts/gen-secrets.ps1</code> creates a local <code>.env</code> from <code>.env.example</code> and fills the JWT secret and Redis password without printing them.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">05</span>
-                        <h2>Backups</h2>
+                        <h2>DNS, TLS and Caddy</h2>
                     </div>
-                    <pre><span class="cm"># Daily Postgres backup via cron (3 AM)</span>
-0 3 * * * docker exec postgres pg_dump -U volo volo | gzip &gt; /opt/volo/backups/volo-$(date +\%Y\%m\%d).sql.gz
-
-<span class="cm"># Retain last 7 days</span>
-find /opt/volo/backups -name "*.sql.gz" -mtime +7 -delete</pre>
+                    <ul>
+                        <li>Caddy is the public entry point and is managed at the platform level (routes are snippets per app); the API container only listens on a local port.</li>
+                        <li><strong>Cloudflare free certificates cover one subdomain level.</strong> <code>api.example.com</code> works behind Cloudflare's proxy; <code>api.dev.example.com</code> does not. Staging therefore uses a DNS-only record (grey cloud) and lets Caddy obtain a Let's Encrypt certificate. The landing page for staging is on a single-level name for the same reason.</li>
+                        <li>Production needs its API hostname one level below a Cloudflare-managed zone, or the same DNS-only approach.</li>
+                        <li>The landing page is a separate deployment (Cloudflare Workers static assets, auto-deployed from GitHub <code>main</code>), not part of the API stack.</li>
+                    </ul>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">06</span>
-                        <h2>Security Checklist</h2>
+                        <h2>Deploying and rolling back</h2>
+                    </div>
+                    <pre><span class="cm"># normal staging deploy: just merge to main (changes under volo-api/)</span>
+<span class="cm"># manual deploy of a target from the CLI</span>
+gh workflow run deploy-backend-oracle.yml -f target=dev
+
+<span class="cm"># roll back: redeploy a previous image (commit SHA) without building</span>
+gh workflow run deploy-backend-oracle.yml -f target=dev -f image_tag=&lt;earlier-sha&gt;
+
+<span class="cm"># verify any environment by hand</span>
+go run ./cmd/smoke -url https://api.example.com -origin chrome-extension://&lt;id&gt; -wait 90s</pre>
+                    <p>Migrations must stay backward compatible for one release so that a rollback to the previous image still starts. If a migration fails, the new container exits, the healthcheck fails and the previous image keeps serving.</p>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">07</span>
+                        <h2>Standalone VM layout (background)</h2>
+                    </div>
+                    <p><code>volo-api/docs/DEPLOYMENT.md</code> in the repository describes a generic single-VM Docker Compose layout with Caddy, Prometheus and Grafana under <code>/opt/volo</code>. That layout is a reference; <strong>it is not what runs on staging</strong>. The live platform uses app slots, host-managed databases and the deploy workflow above. Local development uses <code>docker-compose.dev.yml</code> (Postgres, Redis, API with hot reload, Jupyter, Ollama).</p>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">08</span>
+                        <h2>Security checklist</h2>
                     </div>
                     <ul>
-                        <li>.env file has 600 permissions (owner-only read)</li>
-                        <li>Postgres not exposed to public (internal Docker network)</li>
-                        <li>Redis not exposed to public (internal Docker network)</li>
-                        <li>JWT secret is 64+ hex characters</li>
-                        <li>CORS origins locked to specific domains</li>
-                        <li>SSH key-only auth on VM (password disabled)</li>
-                        <li>Firewall: only ports 80, 443, 22 open</li>
+                        <li>Secrets live only in server-side env files under <code>/etc/apps/&lt;app-id&gt;/</code> and in GitHub environments, never in Git; keep the files owner-readable only</li>
+                        <li>CI deploys through a dedicated deploy user whose sudo rule allows only <code>deploy-oracle-app &lt;app-id&gt;</code> with an image from the project's own GHCR repository; the key has no Docker group access</li>
+                        <li>The workflow pins the host key (<code>ORACLE_KNOWN_HOSTS</code>) instead of trusting it on first contact</li>
+                        <li>Postgres and Redis are private to the host; only Caddy faces the internet</li>
+                        <li>CORS locked to explicit origins (no <code>*</code>) and a unique JWT secret per environment</li>
+                        <li><code>/metrics</code> is unauthenticated: restrict it at the proxy</li>
+                        <li>Backups are on the same disk as the database today (see Operations): an off-site copy is still needed before production</li>
                     </ul>
                 </div>
 
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">09</span>
+                        <h2>Still needed for production</h2>
+                    </div>
+                    <ul>
+                        <li>A production deploy user, the GitHub <code>production</code> environment with required reviewers, and its variables and secrets</li>
+                        <li>Production DNS and TLS, plus a production landing domain</li>
+                        <li>Fresh production secrets (not reused from staging), explicit CORS origins including the Chrome Web Store extension ID, <code>VOLO_ENVIRONMENT=production</code></li>
+                        <li>Off-site database backups</li>
+                        <li>Optional: Prometheus/Grafana and Sentry, which are not attached anywhere yet</li>
+                    </ul>
+                </div>
                 <a href="../index.html" class="back-link">← Back to docs</a>
+
             </div>
         </div>
     </div>
