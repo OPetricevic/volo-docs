@@ -1,0 +1,177 @@
+/*
+ * Volo docs theme: makes the docs look like the Volo landing page.
+ * Loaded AFTER each page's own <style>, so it overrides the base palette (all pages colour themselves
+ * through these variables) and restyles cards, code and tables with the landing page's glass look.
+ * Source of the tokens: volo-landing/tailwind.config.ts and src/index.css.
+ */
+:root {
+    --bg: #060609;
+    --sidebar-bg: #0a0a10;
+    --surface: rgba(255, 255, 255, 0.03);
+    --accent: #0ea5e9;
+    --accent-hover: #38bdf8;
+    --accent-soft: rgba(14, 165, 233, 0.10);
+    --text: #f0f0f5;
+    --text-secondary: #c4c4d2;
+    --text-muted: #7a7a95;
+    --text-dim: #565670;
+    --border: rgba(255, 255, 255, 0.08);
+    --green: #2dd4bf;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --radius: 12px;
+    --glass-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02) inset, 0 20px 40px -12px rgba(0, 0, 0, 0.5);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+    background: #060609;
+    color: var(--text-secondary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+::selection { background: rgba(14, 165, 233, 0.3); }
+
+/* Soft ambient glow behind the page, like the landing page's sections */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(600px 420px at 18% -4%, rgba(14, 165, 233, 0.07), transparent 70%),
+        radial-gradient(520px 380px at 92% 12%, rgba(99, 102, 241, 0.045), transparent 70%),
+        radial-gradient(560px 420px at 60% 100%, rgba(20, 184, 166, 0.04), transparent 70%);
+}
+.layout, .sidebar, .main { position: relative; z-index: 1; }
+.sidebar { position: fixed; }
+
+/* ─── Sidebar: glass panel, real logo ─────────────────────────────── */
+.sidebar {
+    background: rgba(10, 10, 16, 0.78);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+.sidebar-logo .dot { display: none; }
+.sidebar-logo .logo-img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.18));
+}
+.sidebar-logo span { letter-spacing: -0.01em; }
+.sidebar-section-title { color: var(--text-dim); letter-spacing: 0.08em; }
+.sidebar-link { border-radius: 8px; color: var(--text-muted); }
+.sidebar-link:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+.sidebar-link.active {
+    background: var(--accent-soft);
+    color: #7dd3fc;
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* ─── Top bar ─────────────────────────────────────────────────────── */
+.topbar {
+    background: rgba(6, 6, 9, 0.7);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.topbar-right a {
+    border-radius: 10px;
+    border: 0.8px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.05);
+}
+.topbar-right a:hover { background: rgba(255, 255, 255, 0.09); }
+
+/* ─── Headings ────────────────────────────────────────────────────── */
+h1 { letter-spacing: -0.03em; color: #fff; }
+.eyebrow { color: var(--accent); letter-spacing: 0.1em; }
+.subtitle { color: var(--text-muted); }
+.sec-head h2, section h2, h3 { color: var(--text); letter-spacing: -0.015em; }
+.sec-head .num, .section-num, .num {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(14, 165, 233, 0.2);
+}
+a { color: #7dd3fc; }
+a:hover { color: #bae6fd; }
+
+/* ─── Glass cards ─────────────────────────────────────────────────── */
+.endpoint-card, .doc-item, .stat-box, .stat-card, .diagram, .mermaid-wrapper, .decision-section {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+.doc-item, .endpoint-card { transition: background .2s, border-color .2s, box-shadow .2s; }
+.doc-item:hover, .endpoint-card:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 40px -12px rgba(14, 165, 233, 0.12);
+}
+.stat-num, .val { color: #7dd3fc; }
+.stat-label, .lbl { color: var(--text-muted); }
+
+/* ─── Code, tables ────────────────────────────────────────────────── */
+pre {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius);
+    box-shadow: var(--glass-shadow);
+}
+code { background: rgba(255, 255, 255, 0.06); border-radius: 6px; color: #e2e8f0; }
+pre code { background: transparent; }
+.kw { color: #7dd3fc; }
+.str { color: #5eead4; }
+.fn { color: #a5b4fc; }
+.cm { color: var(--text-dim); }
+
+table { border-collapse: separate; border-spacing: 0; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--radius); overflow: hidden; background: rgba(255, 255, 255, 0.02); }
+th { background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+td { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+tr:last-child td { border-bottom: 0; }
+
+/* ─── HTTP method pills: landing-page palette ─────────────────────── */
+.method.get, .get { color: #5eead4; background: rgba(45, 212, 191, 0.12); }
+.method.post, .post { color: #7dd3fc; background: rgba(14, 165, 233, 0.14); }
+.method.put { color: #fcd34d; background: rgba(251, 191, 36, 0.12); }
+.method.delete, .delete { color: #fca5a5; background: rgba(248, 113, 113, 0.12); }
+
+/* ─── Phones: the pages hide the sidebar below 900px, which left no way to navigate.
+       Show it as a horizontally scrollable strip of links above the content instead. ─── */
+@media (max-width: 900px) {
+    .layout { flex-direction: column; }
+    .sidebar {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 60;
+        width: 100%;
+        height: auto;
+        align-items: center;
+        gap: 4px;
+        padding: 10px 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        white-space: nowrap;
+        border-right: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .sidebar-logo { padding: 0 10px 0 0; flex: none; border-bottom: 0; margin: 0; }
+    .sidebar-logo .ver { display: none; }
+    .sidebar-section { display: flex; align-items: center; gap: 4px; padding: 0; margin: 0; flex: none; }
+    .sidebar-section-title { display: none; }
+    .sidebar-link { flex: none; padding: 6px 12px; margin: 0; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.06); font-size: 13px; }
+    .sidebar-link.active { box-shadow: none; border-color: rgba(14, 165, 233, 0.35); }
+    .topbar { top: 56px; }
+    .main { margin-left: 0; }
+}
+
+/* Scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
