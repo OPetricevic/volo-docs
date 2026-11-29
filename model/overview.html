@@ -427,12 +427,12 @@
             <div class="content">
                 <div class="eyebrow">Machine Learning</div>
                 <h1>ML Pipeline</h1>
-                <p class="subtitle">DistilBERT fine-tuned for five-way intent classification and exported to ONNX for the Go API. It works end to end. Model 0.2.0 (retrained on varied phrasings) is correct 95% of the time alone on the held-out set and 88% on the cleaner second held-out set; the deployed hybrid scores 96% and 88% on the same sets. Still a pre-release: model-decided intents carry no site or query yet.</p>
+                <p class="subtitle">DistilBERT fine-tuned for five-way intent classification and exported to ONNX for the Go API. It works end to end. Model 0.2.0 (retrained on varied phrasings) is correct 95% of the time alone on the held-out set and 88% on the cleaner second held-out set; the deployed hybrid scores 98% and 89% on the same sets (after a narrow site-search override). Model-decided intents now carry a site, query and URL from rule-based entity extraction. Still a pre-release.</p>
                 <div class="stat-row">
                     <div class="stat-box"><div class="stat-num">5</div><div class="stat-label">Intent labels</div></div>
                     <div class="stat-box"><div class="stat-num">2,439</div><div class="stat-label">Training examples (377 original + 2,062 extra)</div></div>
                     <div class="stat-box"><div class="stat-num" style="color:var(--green);">88%</div><div class="stat-label">Model alone, heldout2 (clean set)</div></div>
-                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">88%</div><div class="stat-label">Deployed hybrid, heldout2 (96% on heldout)</div></div>
+                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">89%</div><div class="stat-label">Deployed hybrid, heldout2 (98% on heldout)</div></div>
                 </div>
 
                 <section>
@@ -452,9 +452,11 @@
                             <tr><td>Model 0.2.0 alone (int8 ONNX, retrained on varied phrasings)</td><td>95% on heldout, <strong>88% on heldout2</strong></td></tr>
                             <tr><td><strong>Deployed hybrid with model 0.2.0</strong> (model decides, rules only for browser-control), heldout</td><td><strong>96%</strong> (96/100; browser-control 20/20, navigate 20/20, open-and-play 20/20, open-and-search 17/20, search 19/20)</td></tr>
                             <tr><td><strong>Deployed hybrid with model 0.2.0</strong>, heldout2 (the clean set)</td><td><strong>88%</strong> (66/75; browser-control 14/15, navigate 11/15, open-and-play 14/15, open-and-search 12/15, search 15/15)</td></tr>
+                            <tr><td><strong>Deployed hybrid with model 0.2.0 plus the site-search override</strong>, heldout</td><td><strong>98%</strong> (98/100)</td></tr>
+                            <tr><td><strong>Deployed hybrid with model 0.2.0 plus the site-search override</strong>, heldout2 (the clean set)</td><td><strong>89%</strong> (67/75 = 89.3%)</td></tr>
                         </tbody>
                     </table>
-                    <p><strong>Known limitation.</strong> The 88% on heldout2 is the number to trust. Most remaining misses are sites the model has never seen (arxiv, nasa, wikihow, wolfram alpha, goodreads and similar) being read as plain search. A model-decided intent still carries no site, query or URL, because entity extraction for it is not built yet (the rules' entities are kept only when rules and model agree on the intent). The templated eval.json 100% remains meaningless. History: model 0.1.0 was trained on only 377 small templated examples and scored 71% on heldout (37% on heldout2); the first deployed hybrid scored 52% and the model-first policy lifted it to 71%; retraining as 0.2.0 on about 2,300 extra, more varied phrasings (<code>scripts/generate_extra.py</code>) brought the deployed system to 96% on heldout and 88% on heldout2. The earlier rules-first policy lost because the model was under-confident and loose rules such as &quot;open X&quot; claimed 0.9 but were often wrong; it was replaced by model-first. The model improves nothing the browser extension does today, because the extension executes commands with its own local rules (see Intent Parser).</p>
+                    <p><strong>Known limitation.</strong> The 89% on heldout2 is the number to trust (the site-search override was written after seeing the first set's misses, so the heldout gain is partly tuned). Most remaining misses are sites the model has never seen (arxiv, nasa, wikihow, wolfram alpha, goodreads and similar) being read as plain search. Model-decided intents used to carry no site, query or URL; since 2026-11-29 rule-based entity extraction supplies them (see the Entity extraction section of Intent Parser), though unknown multi-word sites and unusual phrasings remain weak. The templated eval.json 100% remains meaningless. History: model 0.1.0 was trained on only 377 small templated examples and scored 71% on heldout (37% on heldout2); the first deployed hybrid scored 52% and the model-first policy lifted it to 71%; retraining as 0.2.0 on about 2,300 extra, more varied phrasings (<code>scripts/generate_extra.py</code>) brought the deployed system to 96% on heldout and 88% on heldout2. The earlier rules-first policy lost because the model was under-confident and loose rules such as &quot;open X&quot; claimed 0.9 but were often wrong; it was replaced by model-first. The model improves nothing the browser extension does today, because the extension executes commands with its own local rules (see Intent Parser).</p>
                 </section>
 
                 <section>
@@ -548,7 +550,8 @@ python scripts/eval_api.py https://api.example.com data/heldout2_eval.json  <spa
                     <p>The script registers a throwaway device, sends each held-out phrasing to <code>POST /command</code>, compares the returned action with the label and clears that device's history. Keep both held-out files out of training so they stay honest.</p>
                     <ul>
                         <li>Collect real, opt-in transcripts and retrain on more varied data; most remaining misses are unseen sites read as search</li>
-                        <li>Add entity extraction (site and query) so a model-decided intent can build a URL</li>
+                        <li>Done 2026-11-29: entity extraction (site, query and URL) so a model-decided intent can build a URL; see <a class="inline" href="../api/intent-parser.html">Intent Parser</a></li>
+                        <li>Retrain with more verb variety (&quot;swing by&quot;, &quot;hop on&quot; and similar were misread by the deployed model)</li>
                         <li>Re-run both held-out evaluations after each retrain (the hybrid policy is already model-first since 2026-11-29; 0.2.0 deployed the same day)</li>
                     </ul>
                 </section>
