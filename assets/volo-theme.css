@@ -80,12 +80,41 @@ body::before {
     backdrop-filter: blur(12px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
-.topbar-right a {
-    border-radius: 10px;
-    border: 0.8px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.05);
+.topbar { display: flex; align-items: center; gap: 16px; min-height: 48px; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.topbar-right a { text-decoration: none; }
+.topbar-right a { transition: background .2s, border-color .2s, color .2s; }
+.topbar-right .tb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
 }
-.topbar-right a:hover { background: rgba(255, 255, 255, 0.09); }
+.topbar-right .tb-link:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+.topbar-right .tb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+}
+.topbar-right .tb-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+.topbar-right .gh-icon { flex: none; }
+@media (max-width: 520px) { .topbar-right .tb-link span { display: none; } }
 
 /* ─── Headings ────────────────────────────────────────────────────── */
 h1 { letter-spacing: -0.03em; color: #fff; }
