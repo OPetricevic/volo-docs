@@ -419,252 +419,211 @@
                 <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
             </div>
             <div class="content">
-
                 <div class="eyebrow">Browser Extension</div>
                 <h1>Extension Architecture</h1>
-                <p class="subtitle">Chromium extension (Chrome/Edge/Opera) with voice-activated browsing. Manifest V3. Offline-first — commands execute locally without the backend.</p>
-
+                <p class="subtitle">Chromium extension (Chrome, Edge, Opera), Manifest V3, voice-activated browsing. Offline-first: commands run locally and the backend only records history. Version 0.1.0, staging build available; not on the Chrome Web Store yet.</p>
                 <div class="stat-row">
-                    <div class="stat-box">
-                        <div class="stat-num">41</div>
-                        <div class="stat-label">Tests</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-num">3</div>
-                        <div class="stat-label">Contexts</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-num" style="color:var(--green);">V3</div>
-                        <div class="stat-label">Manifest</div>
-                    </div>
+                    <div class="stat-box"><div class="stat-num">75</div><div class="stat-label">Tests</div></div>
+                    <div class="stat-box"><div class="stat-num">3</div><div class="stat-label">Contexts</div></div>
+                    <div class="stat-box"><div class="stat-num">1</div><div class="stat-label">Permission (storage)</div></div>
+                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">V3</div><div class="stat-label">Manifest</div></div>
                 </div>
 
-                <!-- Section 1: Architecture -->
                 <section>
                     <div class="sec-head"><span class="num">01</span>
+                        <h2>Install the staging build</h2>
+                    </div>
+                    <p class="sec-intro">The extension is <strong>not on the Chrome Web Store yet</strong>. Until it is, install the early staging build by hand. It talks to the staging API and is named <em>Volo (Staging)</em>.</p>
+                    <pre><code>1. Download volo-extension-staging-0.1.0.zip from the GitHub release
+   https://github.com/OPetricevic/volo/releases/tag/staging-0.1.0
+2. Unzip it to a folder you will keep
+3. Open chrome://extensions and switch on Developer mode
+4. Click Load unpacked and choose the unzipped folder
+5. Click the Volo icon and allow the microphone
+6. Say "Hey Volo, search react hooks" (or press Ctrl+Shift+V first)</code></pre>
+                    <p>Works in Chrome, Edge and Opera (Chromium, Manifest V3). Because the staging build carries a fixed key, its extension ID is stable (<code>pabajllokeehmijokaoflbbfibfmhiga</code>) and the staging API allow-lists that origin for CORS. This is an early build: expect rough edges, and commands are recorded on the staging server (see Privacy below).</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">02</span>
                         <h2>Architecture</h2>
                     </div>
-                    <p class="sec-intro">Three execution contexts communicate via Chrome's messaging API.</p>
-
+                    <p class="sec-intro">Three execution contexts communicate through Chrome's messaging API; only the service worker talks to the Volo API.</p>
                     <div class="diagram">
                         <pre class="mermaid">
 graph TD
-    CS["🎤 Content Script<br/><i>Web Speech API · Wake word · Overlay</i>"]
-    SW["⚙️ Service Worker<br/><i>Command execution · Tab control · Badge</i>"]
-    Popup["💬 Popup (React)<br/><i>Status · Mic toggle · Help</i>"]
-
+    CS["Content Script<br/><i>Web Speech API, wake word, overlay, scroll</i>"]
+    SW["Service Worker<br/><i>Macros, local parser, tab control, badge, API client</i>"]
+    Popup["Popup (React)<br/><i>Status, History, mic mode</i>"]
+    API["Volo API<br/><i>history, macros, settings</i>"]
     CS -->|"COMMAND_DETECTED"| SW
     CS -->|"VOICE_STATE_CHANGED"| SW
-    Popup -->|"GET_STATE"| SW
-    Popup -->|"SET_MIC_MODE"| SW
-    SW -->|"EXECUTE_COMMAND"| CS
-    SW -->|"ACTIVATE_LISTENING"| CS
+    Popup -->|"GET_STATE, SET_MIC_MODE"| SW
+    SW -->|"EXECUTE_COMMAND, ACTIVATE_LISTENING"| CS
+    SW -->|"HTTPS, background"| API
             </pre>
                     </div>
                 </section>
 
-                <!-- Section 2: Voice Flow -->
                 <section>
-                    <div class="sec-head"><span class="num">02</span>
-                        <h2>Voice Command Flow</h2>
+                    <div class="sec-head"><span class="num">03</span>
+                        <h2>Voice command flow</h2>
                     </div>
-                    <p class="sec-intro">From microphone activation to command execution.</p>
-
+                    <p class="sec-intro">The extension is offline-first: it runs its own copy of the rules and acts immediately; the API only records what happened.</p>
                     <div class="diagram">
                         <pre class="mermaid">
 graph LR
-    Mic["🎤 Mic active"] -->|"listening"| WW{"Wake word<br/>detected?"}
-    WW -->|"No"| Mic
-    WW -->|"Yes"| Acc["Accumulate<br/>command"]
-    Acc -->|"2s silence"| Parse["Parse intent"]
-    Parse --> Exec["Execute locally<br/><i>~1ms</i>"]
-    Exec -.->|"background"| API["Send to API<br/><i>history</i>"]
+    Mic["Mic listening"] --> WW{"'hey volo'<br/>heard?"}
+    WW -->|"no"| Mic
+    WW -->|"yes"| Acc["Collect command<br/><i>until 2 s silence</i>"]
+    Acc --> Mac{"Matches a<br/>macro?"}
+    Mac -->|"yes"| Open["Open the macro's pages"]
+    Mac -->|"no"| Parse["Parse locally"]
+    Parse --> Exec["Execute now"]
+    Exec -.->|"background"| API["POST /command<br/><i>transcript + timestamp</i>"]
+    Open -.->|"background"| API
             </pre>
                     </div>
+                    <p>The server-side parser (rules plus ONNX model) is <em>not</em> used to decide what the browser does: the extension logs the API's reply and acts on its own local result. The API call is for history and suggestions. If the API is unreachable, the command still works and is queued for retry.</p>
+                    <p><code>open youtube play lofi</code> opens YouTube's search results for &quot;lofi&quot;. Despite the name of the <code>open-and-play</code> action, the extension does not auto-play the first result.</p>
                 </section>
 
-                <!-- Section 3: Messages -->
-                <section>
-                    <div class="sec-head"><span class="num">03</span>
-                        <h2>Message Types</h2>
-                    </div>
-                    <p class="sec-intro">Chrome runtime messaging between contexts.</p>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Message</th>
-                                <th>From</th>
-                                <th>To</th>
-                                <th>Purpose</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><code>VOICE_STATE_CHANGED</code></td>
-                                <td>Content</td>
-                                <td>Background</td>
-                                <td>Update badge icon</td>
-                            </tr>
-                            <tr>
-                                <td><code>COMMAND_DETECTED</code></td>
-                                <td>Content</td>
-                                <td>Background</td>
-                                <td>Process command</td>
-                            </tr>
-                            <tr>
-                                <td><code>GET_STATE</code></td>
-                                <td>Popup</td>
-                                <td>Background</td>
-                                <td>Get current state</td>
-                            </tr>
-                            <tr>
-                                <td><code>SET_MIC_MODE</code></td>
-                                <td>Popup</td>
-                                <td>Background → All tabs</td>
-                                <td>Change listening mode</td>
-                            </tr>
-                            <tr>
-                                <td><code>ACTIVATE_LISTENING</code></td>
-                                <td>Popup/Shortcut</td>
-                                <td>Background → All tabs</td>
-                                <td>Start voice capture</td>
-                            </tr>
-                            <tr>
-                                <td><code>EXECUTE_COMMAND</code></td>
-                                <td>Background</td>
-                                <td>Content</td>
-                                <td>Scroll commands</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </section>
-
-                <!-- Section 4: Commands -->
                 <section>
                     <div class="sec-head"><span class="num">04</span>
-                        <h2>Supported Commands</h2>
+                        <h2>Permissions and privacy</h2>
                     </div>
+                    <p class="sec-intro">The manifest requests a single API permission. <code>tabs</code>, <code>activeTab</code> and <code>scripting</code> were removed because nothing used them.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>You say</th>
-                                <th>What happens</th>
-                            </tr>
+                            <tr><th>Item</th><th>Why</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>"Hey Volo, search [query]"</td>
-                                <td>Google search</td>
-                            </tr>
-                            <tr>
-                                <td>"Hey Volo, open [site]"</td>
-                                <td>Navigate to site</td>
-                            </tr>
-                            <tr>
-                                <td>"Hey Volo, open YouTube [query]"</td>
-                                <td>YouTube search</td>
-                            </tr>
-                            <tr>
-                                <td>"Hey Volo, open YouTube play [query]"</td>
-                                <td>YouTube search + autoplay first result</td>
-                            </tr>
-                            <tr>
-                                <td>"Hey Volo, go back / forward"</td>
-                                <td>Browser navigation</td>
-                            </tr>
-                            <tr>
-                                <td>"Hey Volo, close tab / new tab"</td>
-                                <td>Tab management</td>
-                            </tr>
-                            <tr>
-                                <td>"Hey Volo, scroll down / up"</td>
-                                <td>Page scrolling</td>
-                            </tr>
+                            <tr><td><code>storage</code></td><td>Settings, anonymous device id and token, cached macros, retry queue (all in <code>chrome.storage.local</code>)</td></tr>
+                            <tr><td>Content script on all sites</td><td>Listens for the wake word and shows the listening indicator on the open page. It does not read or transmit page content.</td></tr>
+                            <tr><td><code>web_accessible_resources</code> (<code>chunks/*</code>)</td><td>The content script loads its own bundled code chunks</td></tr>
+                            <tr><td>Microphone</td><td>Runtime browser prompt, not a manifest permission</td></tr>
+                            <tr><td>Tab actions (open, switch, close, back, forward)</td><td>Use extension APIs that need no permission</td></tr>
                         </tbody>
                     </table>
+                    <ul>
+                        <li><strong>Speech recognition is the browser's.</strong> In Chrome the Web Speech API sends microphone audio to Google's speech service while Volo is listening. Volo never receives, records or stores audio.</li>
+                        <li><strong>What reaches Volo's server:</strong> the recognised command text and a timestamp, plus an anonymous device id and name to key the history. The address of the page you are on is <em>no longer sent</em>. No email or account is involved: the extension has no sign-in (the old popup sign-in button pointed at a placeholder and was removed).</li>
+                        <li><strong>Mic modes:</strong> Always Listen, Click to Talk (<code>Ctrl+Shift+V</code> or <code>Command+Shift+V</code>) or Off, from the popup.</li>
+                        <li>Full text: the repository's <code>PRIVACY.md</code>.</li>
+                    </ul>
                 </section>
 
-                <!-- Section 5: Tech Stack -->
                 <section>
                     <div class="sec-head"><span class="num">05</span>
-                        <h2>Tech Stack</h2>
+                        <h2>Build modes</h2>
                     </div>
+                    <p class="sec-intro">Three modes are built from the same code. Staging and release builds refuse to build unless an API URL is supplied.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Layer</th>
-                                <th>Choice</th>
-                            </tr>
+                            <tr><th>Command</th><th>Result</th><th>API URL</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>UI</td>
-                                <td>React 19 + TypeScript</td>
-                            </tr>
-                            <tr>
-                                <td>Bundler</td>
-                                <td>Vite</td>
-                            </tr>
-                            <tr>
-                                <td>Styling</td>
-                                <td>Tailwind CSS</td>
-                            </tr>
-                            <tr>
-                                <td>State</td>
-                                <td>Zustand</td>
-                            </tr>
-                            <tr>
-                                <td>Voice</td>
-                                <td>Web Speech API</td>
-                            </tr>
-                            <tr>
-                                <td>Manifest</td>
-                                <td>V3 (service worker + content scripts)</td>
-                            </tr>
-                            <tr>
-                                <td>Testing</td>
-                                <td>Vitest (41 tests)</td>
-                            </tr>
+                            <tr><td><code>npm run build</code></td><td>Development build in <code>dist/</code></td><td><code>VITE_API_URL</code> or <code>http://localhost:8080</code></td></tr>
+                            <tr><td><code>npm run build:staging</code> / <code>package:staging</code></td><td>Adds the fixed staging <code>key</code> to the manifest and the name suffix &quot;(Staging)&quot;; <code>package:staging</code> also makes <code>release/volo-extension-staging-0.1.0.zip</code></td><td><code>VITE_API_URL</code> required: valid <code>https://</code>, not localhost</td></tr>
+                            <tr><td><code>npm run build:release</code> / <code>package</code></td><td>Web Store build and <code>release/volo-extension-0.1.0.zip</code>; no manifest key (the store assigns the permanent ID)</td><td><code>VITE_API_URL</code> required, same rules</td></tr>
+                        </tbody>
+                    </table>
+                    <pre><span class="cm"># bash</span>
+VITE_API_URL=https://api.example.com npm run package:staging
+<span class="cm"># PowerShell</span>
+$env:VITE_API_URL="https://api.example.com"; npm run package:staging</pre>
+                    <p>The packaging script also refuses to produce a zip that still contains a localhost API URL, a staging zip without the key, or a release zip with one. CI checks that a release build without <code>VITE_API_URL</code> fails.</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">06</span>
+                        <h2>Chrome Web Store</h2>
+                    </div>
+                    <p class="sec-intro">Not published. The listing text, permission justifications, privacy answers and reviewer instructions are written (<code>STORE_LISTING.md</code>) and were checked against the code.</p>
+                    <ul>
+                        <li>Needs a Chrome Web Store developer account (one-time fee) and 1 to 5 screenshots, which are not made yet</li>
+                        <li>The store build must use the <em>production</em> API URL and must not be the staging build</li>
+                        <li>After the first upload the store's extension ID has to be added to the production API's CORS allow-list</li>
+                        <li>Plan: start Unlisted or with trusted testers; the all-sites content script can lengthen review</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">07</span>
+                        <h2>Message types</h2>
+                    </div>
+                    <p class="sec-intro">Chrome runtime messaging between contexts.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Message</th><th>From</th><th>To</th><th>Purpose</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>VOICE_STATE_CHANGED</code></td><td>Content</td><td>Background</td><td>Update badge icon</td></tr>
+                            <tr><td><code>COMMAND_DETECTED</code></td><td>Content</td><td>Background</td><td>Process command</td></tr>
+                            <tr><td><code>GET_STATE</code></td><td>Popup</td><td>Background</td><td>Get state, mic mode, API online flag</td></tr>
+                            <tr><td><code>SET_MIC_MODE</code></td><td>Popup</td><td>Background → all tabs</td><td>Change listening mode</td></tr>
+                            <tr><td><code>ACTIVATE_LISTENING</code></td><td>Popup / shortcut</td><td>Background → all tabs</td><td>Start voice capture</td></tr>
+                            <tr><td><code>EXECUTE_COMMAND</code></td><td>Background</td><td>Content</td><td>Scroll commands</td></tr>
                         </tbody>
                     </table>
                 </section>
 
-                <!-- Section 6: Testing -->
                 <section>
-                    <div class="sec-head"><span class="num">06</span>
-                        <h2>Tests</h2>
+                    <div class="sec-head"><span class="num">08</span>
+                        <h2>Supported commands</h2>
                     </div>
-                    <p class="sec-intro">41 tests covering wake word detection, command parsing, and URL building.</p>
-                    <pre><code><span class="cm"># Run tests</span>
-npm test
-
-<span class="cm"># Watch mode</span>
-npm run test:watch</code></pre>
+                    <p class="sec-intro">Each command is said after &quot;Hey Volo&quot; (or after pressing the shortcut in Click to Talk mode).</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Category</th>
-                                <th>Tests</th>
-                                <th>Coverage</th>
-                            </tr>
+                            <tr><th>You say</th><th>What happens</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Wake word detection</td>
-                                <td>8</td>
-                                <td>Start, middle, case, partial, whitespace</td>
-                            </tr>
-                            <tr>
-                                <td>Command parsing</td>
-                                <td>27</td>
-                                <td>Search, navigate, open+search, play, browser control</td>
-                            </tr>
-                            <tr>
-                                <td>URL building</td>
-                                <td>6</td>
-                                <td>Query encoding, site templates, fallback</td>
-                            </tr>
+                            <tr><td>search [query]</td><td>Google search</td></tr>
+                            <tr><td>open [site]</td><td>Open a known site (YouTube, Google, GitHub, X/Twitter, Reddit, Spotify, Discord, Gmail, Netflix, Twitch, LinkedIn, Stack Overflow) or a URL</td></tr>
+                            <tr><td>open YouTube [query], open Spotify [query]</td><td>Search inside that site (YouTube, Google, GitHub, Spotify and Reddit have site search; others open the home page)</td></tr>
+                            <tr><td>open YouTube play [query]</td><td>Same as above: opens the results, no auto-play</td></tr>
+                            <tr><td>go back / go forward</td><td>Browser history navigation</td></tr>
+                            <tr><td>close tab / new tab</td><td>Tab management</td></tr>
+                            <tr><td>scroll down / scroll up</td><td>Page scrolling</td></tr>
+                            <tr><td>a macro's trigger phrase</td><td>Opens that macro's pages (up to 3), matched on the cached macro list</td></tr>
+                            <tr><td>anything else</td><td>Searched on Google</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">09</span>
+                        <h2>Offline behaviour</h2>
+                    </div>
+                    <p class="sec-intro">The API is an enhancement, never a dependency.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Mechanism</th><th>Detail</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Local parser</td><td>Same rules as the server's rule parser; executes with no network</td></tr>
+                            <tr><td>Retry queue</td><td>Failed API calls are stored in <code>chrome.storage.local</code>: at most 50, each retried up to 3 times, flushed when a health check succeeds. The health check runs every 5 minutes.</td></tr>
+                            <tr><td>Macro cache</td><td><code>GET /macros/enabled</code> results are cached for 5 minutes and used when the API is unreachable</td></tr>
+                            <tr><td>Popup</td><td>Shows an offline banner; the History tab needs the API</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">10</span>
+                        <h2>Tech stack and tests</h2>
+                    </div>
+                    <p class="sec-intro">75 tests across 4 files, run with Vitest in CI.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Layer</th><th>Choice</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>UI</td><td>React 19 + TypeScript, Tailwind CSS, Zustand</td></tr>
+                            <tr><td>Bundler</td><td>Vite 6 (three entry points: popup, service worker, content script)</td></tr>
+                            <tr><td>Voice</td><td>Web Speech API</td></tr>
+                            <tr><td>Manifest</td><td>V3 (service worker + content script)</td></tr>
+                            <tr><td>Tests</td><td>Vitest: command parser and wake word 41, macros 14, popup 11, retry queue 9</td></tr>
                         </tbody>
                     </table>
                 </section>
@@ -672,7 +631,7 @@ npm run test:watch</code></pre>
             </div>
         </div>
     </div>
-    </div>
+
     <script type="module">
         import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
     mermaid.initialize({ startOnLoad: true, theme: 'dark' });

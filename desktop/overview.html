@@ -399,179 +399,152 @@
                 <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
             </div>
             <div class="content">
-
                 <div class="eyebrow">Electron App</div>
                 <h1>Desktop Architecture</h1>
-                <p class="subtitle">Standalone desktop app with voice commands, AI chat via local Ollama, system tray, and auto-updates. Discord-style dark palette with Codex layout.</p>
-
-                <!-- Section 1: Architecture -->
+                <p class="subtitle">Windows desktop app: chat about your history with a local Ollama model, history, macros and settings. The main process owns authentication; the UI only talks to the API through a locked-down IPC proxy. Version 0.1.0, early staging build; no voice input or real accounts yet.</p>
                 <section>
                     <div class="sec-head"><span class="num">01</span>
-                        <h2>Process Architecture</h2>
+                        <h2>Install the staging build</h2>
                     </div>
-                    <p class="sec-intro">Electron's multi-process model with IPC bridging main and renderer.</p>
+                    <p class="sec-intro">An early, <strong>unsigned</strong> Windows installer built by CI against the staging API. Windows SmartScreen will warn about it; choose &quot;More info&quot; then &quot;Run anyway&quot; if you trust the source.</p>
+                    <pre><code>1. Download Volo-Staging-Setup-0.1.0.exe from the GitHub release
+   https://github.com/OPetricevic/volo/releases/tag/staging-0.1.0
+2. Run it. One page asks whether to install "Volo AI" (Ollama + the Gemma 2B model,
+   about 2 GB, needs internet). Untick it to skip the download.
+3. Start "Volo Staging" from the Start menu</code></pre>
+                    <p>The staging installer uses its own app id, product name and shortcut, so it installs <em>next to</em> a production Volo, and it has no update feed: it never checks for updates. Silent installs (<code>/S</code>) install the AI component unless <code>/NOAI</code> is passed. Uninstalling does not remove Ollama or its models. The installer has not yet been tested end to end on a clean machine.</p>
+                </section>
 
+                <section>
+                    <div class="sec-head"><span class="num">02</span>
+                        <h2>Process architecture</h2>
+                    </div>
+                    <p class="sec-intro">Three layers. The renderer has no direct network access to the Volo API and never sees the session token.</p>
                     <div class="diagram">
                         <pre class="mermaid">
 graph TD
-    Main["⚡ Main Process<br/><i>Window mgmt · Tray · Shortcuts · Updates</i>"]
-    Renderer["🎨 Renderer (React)<br/><i>Chat UI · History · Settings · Voice</i>"]
-    Preload["🔌 Preload Script<br/><i>Secure IPC bridge</i>"]
-
-    Main -->|"IPC"| Preload
-    Preload -->|"contextBridge"| Renderer
-    Renderer -->|"invoke"| Main
-
-    Main -->|"HTTP"| Ollama["🤖 Ollama<br/><i>localhost:11434</i>"]
-    Main -->|"REST"| API["⚡ Go API<br/><i>History + Auth</i>"]
+    Main["Main process<br/><i>Window, tray, global hotkey, API session + token, Ollama manager, updater</i>"]
+    Preload["Preload<br/><i>contextBridge: window.volo</i>"]
+    Renderer["Renderer (React)<br/><i>Chat, History, Macros, Settings</i>"]
+    API["Volo API<br/><i>https, origin baked in at build</i>"]
+    Ollama["Ollama<br/><i>localhost:11434, optional</i>"]
+    Renderer -->|"window.volo.apiRequest"| Preload
+    Preload -->|"IPC api:request"| Main
+    Main -->|"net.fetch + Bearer token"| API
+    Renderer -->|"chat prompt, direct"| Ollama
+    Main -->|"start, install, status"| Ollama
             </pre>
                     </div>
                 </section>
 
-                <!-- Section 2: Features -->
                 <section>
-                    <div class="sec-head"><span class="num">02</span>
-                        <h2>Features</h2>
+                    <div class="sec-head"><span class="num">03</span>
+                        <h2>API access and session security</h2>
                     </div>
+                    <p class="sec-intro">The packaged UI loads from <code>file://</code>, whose requests carry <code>Origin: null</code> and would be blocked by the API's CORS policy. All API calls therefore go through the main process.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Piece</th><th>Behaviour</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>apiProxy.ts</code> (IPC <code>api:request</code>)</td><td>Validates every request from the renderer: methods GET, POST, PUT, DELETE only; path must be <code>/health</code>, <code>/api/health</code> or <code>/api/v1/...</code> (no scheme or host, no <code>..</code>, no <code>//</code>, no backslash, checked before and after URL decoding); body at most 1 MB; only a JSON <code>Content-Type</code> header is forwarded. Requests go to the single API origin baked in at build time (<code>VITE_API_URL</code>), 15 s timeout, failures return status 0.</td></tr>
+                            <tr><td><code>apiSession.ts</code></td><td>Owns authentication. Registers the anonymous device (<code>POST /auth/device</code>) on first use, attaches <code>Authorization: Bearer</code> itself and drops any Authorization header the renderer sent. On a 401 it clears the token, re-registers once and retries (never a loop); concurrent first calls share one registration.</td></tr>
+                            <tr><td><code>tokenStore.ts</code></td><td>Stores a random device id (plain, it is not a secret) and the session token encrypted with Electron <code>safeStorage</code> (Windows DPAPI) in <code>volo-session.json</code> under the user data folder. If encryption is unavailable the token is kept in memory only and never written in clear. Restarting reuses the same device.</td></tr>
+                        </tbody>
+                    </table>
+                    <p>The window runs with <code>contextIsolation: true</code> and <code>nodeIntegration: false</code>. Unit tests cover the proxy (including traversal and absolute-URL attacks), the session retry logic and the token lifecycle.</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">04</span>
+                        <h2>Channels: staging and release</h2>
+                    </div>
+                    <p class="sec-intro"><code>scripts/package.mjs</code> and <code>electron-builder.config.cjs</code> build two channels from the same code. Both need <code>VITE_API_URL</code> (https, not localhost); the build fails without it.</p>
+                    <table>
+                        <thead>
+                            <tr><th></th><th>Staging</th><th>Release</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Command</td><td><code>npm run package:staging</code></td><td><code>npm run package:release</code></td></tr>
+                            <tr><td>App id / name</td><td><code>com.volo.desktop.staging</code> / Volo Staging</td><td><code>com.volo.desktop</code> / Volo</td></tr>
+                            <tr><td>Artifacts</td><td><code>Volo-Staging-Setup-&lt;v&gt;.exe</code> (NSIS)</td><td><code>Volo-Setup-&lt;v&gt;.exe</code> (NSIS) and <code>Volo-Portable-&lt;v&gt;.exe</code>, plus <code>latest.yml</code></td></tr>
+                            <tr><td>Publish target</td><td>none</td><td>GitHub Releases, repository OPetricevic/volo</td></tr>
+                            <tr><td>Auto-update</td><td>Disabled (also guarded in code by the baked-in channel)</td><td><code>electron-updater</code>: checks 10 s after start and every 4 hours, downloads in the background, installs on quit. Ignores pre-releases unless configured otherwise.</td></tr>
+                            <tr><td>Side by side</td><td>Yes, with release</td><td>n/a</td></tr>
+                        </tbody>
+                    </table>
+                    <p>Both channels are currently unsigned: there is no code-signing certificate yet, so SmartScreen warns. Building on Windows needs Developer Mode or an elevated shell for the signing-tool cache; local unsigned test builds use <code>-c.win.signAndEditExecutable=false</code>. The manual workflow <code>build-staging-clients.yml</code> builds the staging installer on a GitHub runner.</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">05</span>
+                        <h2>What works today</h2>
+                    </div>
+                    <p class="sec-intro">The four views, all backed by the real API except chat, which talks to a local Ollama.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Area</th><th>Detail</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Chat</td><td>Asks the API for <code>/history/context</code> (the last 20 commands), builds a prompt and sends it to Ollama at <code>localhost:11434</code> with <code>gemma2:2b</code> (256-token cap, stateless: no memory of earlier messages). If Ollama is not running the chat says so. Chat against a real Ollama has not been exercised end to end yet.</td></tr>
+                            <tr><td>History</td><td>Lists the last 50 commands from the API</td></tr>
+                            <tr><td>Macros</td><td>Create, edit, enable and delete through the API; when offline it shows a demo macro</td></tr>
+                            <tr><td>Settings</td><td>Microphone mode (Always, Click to Talk, Off) saved to the API (<code>PUT /settings</code>) and reloaded on open. The browser extension does <em>not</em> read it yet; it keeps its own setting. Connection status for the API and Ollama. The Account section says &quot;Anonymous device&quot; and its Google and Create Account buttons are disabled (&quot;soon&quot;).</td></tr>
+                            <tr><td>Sidebar</td><td>Chat, History, Macros, Settings, plus your real recent voice commands from the history (not placeholders)</td></tr>
+                            <tr><td>Tray and hotkey</td><td>Minimises to the tray on close; <code>Ctrl+Shift+V</code> shows or focuses the window and sends an <code>activate-voice</code> event (see below)</td></tr>
+                            <tr><td>Installer</td><td>NSIS with an optional &quot;Install Volo AI&quot; page. <code>OllamaManager</code> starts an installed Ollama at launch and pulls <code>gemma2:2b</code> if it is missing.</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">06</span>
+                        <h2>Not built yet</h2>
+                    </div>
+                    <p class="sec-intro">Be aware of these gaps before relying on the desktop app.</p>
                     <ul>
-                        <li><strong>AI Chat</strong> — Ask about browsing history in natural language (Ollama + Gemma 2B)</li>
-                        <li><strong>Voice Commands</strong> — Same commands as the extension, executed locally</li>
-                        <li><strong>System Tray</strong> — Runs in background, always accessible</li>
-                        <li><strong>Global Hotkey</strong> — Ctrl+Shift+V activates from anywhere</li>
-                        <li><strong>Auto-Updates</strong> — Checks GitHub Releases every 4 hours</li>
-                        <li><strong>Embedded Browser</strong> — BrowserView for web navigation</li>
+                        <li><strong>Voice input.</strong> The desktop app has no speech recognition. The hotkey and the mic button in the chat box do nothing yet; &quot;Hey Volo&quot; commands work only in the browser extension.</li>
+                        <li><strong>Real sign-in and sync.</strong> Only anonymous device accounts exist in the app. The API has email and Google sign-in, but the buttons are disabled and Google credentials are not configured.</li>
+                        <li><strong>Enabling AI after install.</strong> The main process can download and install Ollama (<code>ollama:install</code>), but no button in Settings calls it yet. Use the installer option, or install Ollama yourself.</li>
+                        <li><strong>Embedded browser.</strong> The original spec's BrowserView is not implemented; the app is a chat/history/macros window.</li>
+                        <li><strong>Code signing</strong> and a real tray icon (the tray uses a placeholder image).</li>
+                        <li>A clean-machine install test and a test with Ollama running.</li>
                     </ul>
                 </section>
 
-                <!-- Section 3: UI Layout -->
                 <section>
-                    <div class="sec-head"><span class="num">03</span>
-                        <h2>UI Layout</h2>
+                    <div class="sec-head"><span class="num">07</span>
+                        <h2>Volo AI (Ollama)</h2>
                     </div>
-                    <p class="sec-intro">Discord palette colors with a Claude/ChatGPT-style layout. Clean sidebar + centered chat.</p>
+                    <p class="sec-intro">Optional and local: chat never goes through Volo's servers.</p>
+                    <p>The model is Gemma 2B through Ollama (about 1.6 GB for the model, about 2 GB total with Ollama). The installer page downloads Ollama's official Windows installer and runs it silently, then pulls <code>gemma2:2b</code>; if the download fails the app retries the model on first launch. Ollama installs to its standard per-user folder and is not removed on uninstall. The API also has a <code>/chat</code> route that proxies to an Ollama it can reach, but that only exists in the Docker development stack; the desktop app does not use it.</p>
+                </section>
 
-                    <p>Two-panel layout: collapsible <strong>sidebar</strong> (conversations, history, settings) and a centered <strong>chat area</strong> (messages, input, voice button).</p>
-
+                <section>
+                    <div class="sec-head"><span class="num">08</span>
+                        <h2>Tech stack and tests</h2>
+                    </div>
+                    <p class="sec-intro">67 tests in 8 files (proxy, session, token store, Ollama manager and installer, renderer API client and config, chat prompt).</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Color</th>
-                                <th>Hex</th>
-                                <th>Usage</th>
-                            </tr>
+                            <tr><th>Layer</th><th>Choice</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Background</td>
-                                <td><code>#1e1f22</code></td>
-                                <td>Main window bg</td>
-                            </tr>
-                            <tr>
-                                <td>Surface</td>
-                                <td><code>#2b2d31</code></td>
-                                <td>Sidebar, cards</td>
-                            </tr>
-                            <tr>
-                                <td>Elevated</td>
-                                <td><code>#313338</code></td>
-                                <td>Chat area, inputs</td>
-                            </tr>
-                            <tr>
-                                <td>Accent</td>
-                                <td><code>#0ea5e9</code></td>
-                                <td>Buttons, links, active states</td>
-                            </tr>
+                            <tr><td>Framework</td><td>Electron 33</td></tr>
+                            <tr><td>UI</td><td>React 19 + TypeScript, Tailwind CSS</td></tr>
+                            <tr><td>Bundler</td><td>electron-vite</td></tr>
+                            <tr><td>State</td><td>Zustand</td></tr>
+                            <tr><td>Tests</td><td>Vitest</td></tr>
+                            <tr><td>Installer</td><td>NSIS via electron-builder (optional-AI page uses nsDialogs, no third-party plugin)</td></tr>
+                            <tr><td>Auto-update</td><td>electron-updater with GitHub Releases (release channel only)</td></tr>
                         </tbody>
                     </table>
-                </section>
-
-                <!-- Section 4: Ollama Integration -->
-                <section>
-                    <div class="sec-head"><span class="num">04</span>
-                        <h2>Ollama Integration</h2>
-                    </div>
-                    <p class="sec-intro">Local LLM runs on the user's machine. Optional — app works without it (just no chat).</p>
-
-                    <div class="diagram">
-                        <pre class="mermaid">
-graph LR
-    User(["👤 User"]) -->|"question"| Renderer["React UI"]
-    Renderer -->|"IPC"| Main["Main Process"]
-    Main -->|"POST /api/generate"| Ollama["Ollama<br/><i>localhost:11434</i>"]
-    Ollama -->|"stream tokens"| Main
-    Main -->|"IPC stream"| Renderer
-            </pre>
-                    </div>
-
-                    <p>Model: <strong>Gemma 2B</strong> (~2.3GB). Downloaded during install if user checks "Enable AI". Can be enabled later from Settings.</p>
-                </section>
-
-                <!-- Section 5: Tech Stack -->
-                <section>
-                    <div class="sec-head"><span class="num">05</span>
-                        <h2>Tech Stack</h2>
-                    </div>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Layer</th>
-                                <th>Choice</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Framework</td>
-                                <td>Electron 33</td>
-                            </tr>
-                            <tr>
-                                <td>UI</td>
-                                <td>React 19 + TypeScript</td>
-                            </tr>
-                            <tr>
-                                <td>Bundler</td>
-                                <td>electron-vite</td>
-                            </tr>
-                            <tr>
-                                <td>Styling</td>
-                                <td>Tailwind CSS</td>
-                            </tr>
-                            <tr>
-                                <td>State</td>
-                                <td>Zustand</td>
-                            </tr>
-                            <tr>
-                                <td>Testing</td>
-                                <td>Vitest (20 tests)</td>
-                            </tr>
-                            <tr>
-                                <td>Installer</td>
-                                <td>NSIS (Windows)</td>
-                            </tr>
-                            <tr>
-                                <td>Auto-update</td>
-                                <td>electron-builder + GitHub Releases</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </section>
-
-                <!-- Section 6: Installer -->
-                <section>
-                    <div class="sec-head"><span class="num">06</span>
-                        <h2>NSIS Installer</h2>
-                    </div>
-                    <p class="sec-intro">Single checkbox during install: "Enable Volo AI" downloads Ollama + Gemma.</p>
-                    <p>Without AI: ~80MB download. With AI: ~2.5GB (Ollama + model bundled inside Volo's directory).</p>
-                    <pre><code><span class="cm"># Build installer</span>
-npm run package:win
-
-<span class="cm"># Output: release/Volo Setup.exe</span></code></pre>
                 </section>
 
             </div>
         </div>
     </div>
-    </div>
+
     <script type="module">
         import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
     mermaid.initialize({ startOnLoad: true, theme: 'dark' });
