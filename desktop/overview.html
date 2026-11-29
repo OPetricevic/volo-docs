@@ -407,7 +407,7 @@
             <div class="content">
                 <div class="eyebrow">Electron App</div>
                 <h1>Desktop Architecture</h1>
-                <p class="subtitle">Windows desktop app: chat about your history with a local Ollama model, history, macros and settings. The main process owns authentication; the UI only talks to the API through a locked-down IPC proxy. Version 0.1.0, early staging build; no voice input or real accounts yet.</p>
+                <p class="subtitle">Windows desktop app: chat about your history with a local Ollama model, history, macros and settings. The main process owns authentication; the UI only talks to the API through a locked-down IPC proxy. Version 0.1.0, early staging build; dictation in the chat, but no real accounts yet.</p>
                 <section>
                     <div class="sec-head"><span class="num">01</span>
                         <h2>Install the staging build</h2>
@@ -429,7 +429,7 @@
                     <div class="diagram">
                         <pre class="mermaid">
 graph TD
-    Main["Main process<br/><i>Window, tray, global hotkey, API session + token, Ollama manager, updater</i>"]
+    Main["Main process<br/><i>Window, tray, global hotkey, API session + token, Ollama manager, local Whisper dictation, updater</i>"]
     Preload["Preload<br/><i>contextBridge: window.volo</i>"]
     Renderer["Renderer (React)<br/><i>Chat, History, Macros, Settings</i>"]
     API["Volo API<br/><i>https, origin baked in at build</i>"]
@@ -438,6 +438,7 @@ graph TD
     Preload -->|"IPC api:request"| Main
     Main -->|"net.fetch + Bearer token"| API
     Renderer -->|"chat prompt, direct"| Ollama
+    Renderer -->|"IPC dictation:transcribe"| Main
     Main -->|"start, install, status"| Ollama
             </pre>
                     </div>
@@ -458,6 +459,7 @@ graph TD
                             <tr><td><code>tokenStore.ts</code></td><td>Stores a random device id (plain, it is not a secret) and the session token encrypted with Electron <code>safeStorage</code> (Windows DPAPI) in <code>volo-session.json</code> under the user data folder. If encryption is unavailable the token is kept in memory only and never written in clear. Restarting reuses the same device.</td></tr>
                         </tbody>
                     </table>
+                    <p>Besides <code>api:request</code>, the dictation channels are <code>dictation:status</code> (is the model loaded), <code>dictation:transcribe</code> (16 kHz samples in, text or an error out) and the <code>dictation:progress</code> event (model download and loading progress, sent to the window). Both calls refuse any sender that is not the app's own window.</p>
                     <p>The window runs with <code>contextIsolation: true</code> and <code>nodeIntegration: false</code>. Unit tests cover the proxy (including traversal and absolute-URL attacks), the session retry logic and the token lifecycle.</p>
                 </section>
 
@@ -492,12 +494,12 @@ graph TD
                             <tr><th>Area</th><th>Detail</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Chat</td><td>Asks the API for <code>/history/context</code> (the last 20 commands), builds a prompt and sends it to Ollama at <code>localhost:11434</code> with <code>gemma2:2b</code> (256-token cap, stateless: no memory of earlier messages). If Ollama is not running the chat says so. Chat against a real Ollama has not been exercised end to end yet.</td></tr>
+                            <tr><td>Chat</td><td>Dictation: a microphone button (or <code>Ctrl+Shift+V</code>) fills the message box from your voice, locally (see Dictation below). Asks the API for <code>/history/context</code> (the last 20 commands), builds a prompt and sends it to Ollama at <code>localhost:11434</code> with <code>gemma2:2b</code> (256-token cap, stateless: no memory of earlier messages). If Ollama is not running the chat says so. Chat against a real Ollama has not been exercised end to end yet.</td></tr>
                             <tr><td>History</td><td>Lists the last 50 commands from the API</td></tr>
                             <tr><td>Macros</td><td>Create, edit, enable and delete through the API; when offline it shows a demo macro</td></tr>
-                            <tr><td>Settings</td><td>Microphone mode (Always, Click to Talk, Off) saved to the API (<code>PUT /settings</code>) and reloaded on open. The browser extension does <em>not</em> read it yet; it keeps its own setting. Connection status for the API and Ollama. The Account section says &quot;Anonymous device&quot; and its Google and Create Account buttons are disabled (&quot;soon&quot;).</td></tr>
+                            <tr><td>Settings</td><td>Microphone mode (Always, Click to Talk, Off) saved to the API (<code>PUT /settings</code>) and reloaded on open. Nothing reads it yet: neither the browser extension (it keeps its own setting) nor desktop dictation, which always records on a click or the hotkey. Connection status for the API and Ollama. The Account section says &quot;Anonymous device&quot; and its Google and Create Account buttons are disabled (&quot;soon&quot;).</td></tr>
                             <tr><td>Sidebar</td><td>Chat, History, Macros, Settings, plus your real recent voice commands from the history (not placeholders)</td></tr>
-                            <tr><td>Tray and hotkey</td><td>Minimises to the tray on close; <code>Ctrl+Shift+V</code> shows or focuses the window and sends an <code>activate-voice</code> event (see below)</td></tr>
+                            <tr><td>Tray and hotkey</td><td>Minimises to the tray on close; <code>Ctrl+Shift+V</code> shows or focuses the window and sends an <code>activate-voice</code> event, which starts or stops dictation while the Chat view is open (see Dictation below)</td></tr>
                             <tr><td>Installer</td><td>NSIS with an optional &quot;Install Volo AI&quot; page. <code>OllamaManager</code> starts an installed Ollama at launch and pulls <code>gemma2:2b</code> if it is missing.</td></tr>
                         </tbody>
                     </table>
@@ -509,7 +511,7 @@ graph TD
                     </div>
                     <p class="sec-intro">Be aware of these gaps before relying on the desktop app.</p>
                     <ul>
-                        <li><strong>Voice input.</strong> The desktop app has no speech recognition. The hotkey and the mic button in the chat box do nothing yet; &quot;Hey Volo&quot; commands work only in the browser extension.</li>
+                        <li><strong>Voice commands and wake word.</strong> Dictation only fills the history chat. There is no &quot;Hey Volo&quot; wake word and no commands that open sites or play music in the desktop app; those work only in the browser extension.</li>
                         <li><strong>Real sign-in and sync.</strong> Only anonymous device accounts exist in the app. The API has email and Google sign-in, but the buttons are disabled and Google credentials are not configured.</li>
                         <li><strong>Enabling AI after install.</strong> The main process can download and install Ollama (<code>ollama:install</code>), but no button in Settings calls it yet. Use the installer option, or install Ollama yourself.</li>
                         <li><strong>Embedded browser.</strong> The original spec's BrowserView is not implemented; the app is a chat/history/macros window.</li>
@@ -528,9 +530,40 @@ graph TD
 
                 <section>
                     <div class="sec-head"><span class="num">08</span>
+                        <h2>Dictation</h2>
+                    </div>
+                    <p class="sec-intro">A microphone button in the history chat, and the <code>Ctrl+Shift+V</code> hotkey, record your voice and put the transcript into the message box. You review it and press Enter; it is never sent automatically. Speech recognition runs on your PC.</p>
+                    <div class="diagram">
+                        <pre class="mermaid">
+graph LR
+    Mic["Microphone<br/><i>MediaRecorder in the renderer</i>"] --> Dec["Decode<br/><i>AudioContext, 16 kHz mono samples</i>"]
+    Dec -->|"IPC dictation:transcribe"| Main["Main process<br/><i>Whisper tiny.en, CPU</i>"]
+    Main -->|"text"| Box["Message box<br/><i>you review, then press Enter</i>"]
+            </pre>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr><th>Topic</th><th>Detail</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Why local</td><td>Electron does not include Chrome's Google speech service, so the browser extension's approach (the Web Speech API) does not work in the desktop app. Volo runs the open-source Whisper <code>tiny.en</code> model (8-bit) through transformers.js and <code>onnxruntime-node</code> in the main process instead. See decision 25.</td></tr>
+                            <tr><td>Privacy</td><td>No audio leaves the PC. The only network request is the one-time model download from Hugging Face (<code>huggingface.co</code>), which contains no audio. The microphone is used only while recording. Only the app's own window may use it: Electron's permission handlers refuse everything else, and only that window may call the dictation IPC channels. The browser extension is different: it still uses the browser's speech service (in Chrome, Google).</td></tr>
+                            <tr><td>First use</td><td>Downloads the model files (about 42 MB) once into <code>userData/models</code>. The chat shows &quot;Downloading speech model N%&quot;. If the first download fails, press the microphone again to retry.</td></tr>
+                            <tr><td>Queue and cleaning</td><td>Requests are handled one at a time. Clips under 0.3 s count as silence. Whisper non-speech markers such as <code>[BLANK_AUDIO]</code> are stripped from the result.</td></tr>
+                            <tr><td>Limits</td><td>Recordings over 60 s are refused; recording stops by itself at 55 s. English only, because <code>tiny.en</code> is the English-only model. It runs on the CPU, so speed depends on the machine. It is the smallest Whisper model, so it can mishear.</td></tr>
+                            <tr><td>Errors shown in the UI</td><td>Microphone blocked, no microphone found, microphone in use by another app, model download failed, nothing heard.</td></tr>
+                            <tr><td>Packaging</td><td>The installer keeps only the Windows x64 <code>onnxruntime</code> runtime (other platforms, the browser/WASM runtime and the GPU DirectML libraries are excluded): about 47 MB unpacked for the runtime plus 20 MB for the image library transformers.js imports. Native files are unpacked from the asar (<code>asarUnpack</code>).</td></tr>
+                        </tbody>
+                    </table>
+                    <p><strong>Verified:</strong> the packaged app (<code>electron-builder --dir</code>) loads the native runtime under Electron's own Node and transcribes a synthesized spoken question exactly. That clip was Windows text-to-speech, so it was clean audio. <strong>Not verified:</strong> a real microphone in the running app, the installed NSIS build, and accuracy on real, noisy speech.</p>
+                    <p>The desktop app is a companion and cannot drive the browser. Dictation fills the history chat only; voice commands that open sites and play music live in the browser extension.</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">09</span>
                         <h2>Tech stack and tests</h2>
                     </div>
-                    <p class="sec-intro">67 tests in 8 files (proxy, session, token store, Ollama manager and installer, renderer API client and config, chat prompt).</p>
+                    <p class="sec-intro">93 tests in 10 files, plus one opt-in real-model test file that is skipped by default (proxy, session, token store, Ollama manager and installer, renderer API client and config, chat prompt, the transcriber with a fake model, the recording state machine with a fake microphone).</p>
                     <table>
                         <thead>
                             <tr><th>Layer</th><th>Choice</th></tr>
@@ -540,6 +573,7 @@ graph TD
                             <tr><td>UI</td><td>React 19 + TypeScript, Tailwind CSS</td></tr>
                             <tr><td>Bundler</td><td>electron-vite</td></tr>
                             <tr><td>State</td><td>Zustand</td></tr>
+                            <tr><td>Speech to text</td><td>Whisper <code>tiny.en</code> (8-bit) via transformers.js and <code>onnxruntime-node</code>, CPU</td></tr>
                             <tr><td>Tests</td><td>Vitest</td></tr>
                             <tr><td>Installer</td><td>NSIS via electron-builder (optional-AI page uses nsDialogs, no third-party plugin)</td></tr>
                             <tr><td>Auto-update</td><td>electron-updater with GitHub Releases (release channel only)</td></tr>

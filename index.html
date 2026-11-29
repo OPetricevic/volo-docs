@@ -510,7 +510,7 @@
                 <!-- Stats -->
                 <div class="stats">
                     <div class="stat-card">
-                        <div class="val accent">330</div>
+                        <div class="val accent">356</div>
                         <div class="lbl">Automated tests (Go + JS)</div>
                     </div>
                     <div class="stat-card">
@@ -570,7 +570,7 @@ graph TD
                     <ul>
                         <li><strong>Model quality is good but not finished.</strong> After the 0.2.0 retrain the deployed hybrid scores 98% on the first held-out set and 89% on heldout2, the cleaner set of 75 unseen phrasings (the model alone: 95% and 88%; the rest came from a narrow site-search override). Model 0.1.0 scored 71%, and the first rules-first hybrid 52%. Most remaining misses are sites the model has never seen. Model-decided commands now carry a site, query and URL from rule-based entity extraction, which is weaker on unknown multi-word sites. The browser extension acts on its own local rules, so the server model currently only affects what is recorded. Details on <a class="inline" href="api/intent-parser.html">Intent Parser</a> and <a class="inline" href="model/overview.html">ML Pipeline</a>.</li>
                         <li><strong>No real accounts yet.</strong> Every client is an anonymous device. Email and Google sign-in exist in the API but no client uses them, and Google and email delivery are not configured on staging.</li>
-                        <li><strong>Desktop app: no voice input.</strong> "Hey Volo" works in the browser extension only. The desktop chat needs a local Ollama, which has not been tested end to end.</li>
+                        <li><strong>Desktop app: dictation only.</strong> The history chat has a microphone button (and <code>Ctrl+Shift+V</code>) that transcribes your voice locally with Whisper; the first use downloads a 42 MB model. It has not been tried with a real microphone in the running app or the installed build. "Hey Volo" and voice commands that open sites or play music work in the browser extension only. The desktop chat needs a local Ollama, which has not been tested end to end.</li>
                         <li><strong>Windows installer is unsigned</strong> (no code-signing certificate), and has not been tested on a clean machine.</li>
                         <li><strong>Extension is not on the Chrome Web Store yet.</strong> Listing material is ready; it needs a developer account and screenshots.</li>
                         <li><strong>Staging only.</strong> Production is not deployed. Backups are on the same disk as the database (no off-site copy), and Prometheus, Grafana and Sentry are not attached.</li>
@@ -679,7 +679,7 @@ graph TD
                 <div class="doc-section">
                     <div class="doc-section-header">
                         <h2>Desktop App</h2>
-                        <span class="badge">Electron · Ollama · 67 tests</span>
+                        <span class="badge">Electron · Ollama · Whisper · 93 tests</span>
                     </div>
                     <div class="doc-list">
                         <a href="desktop/overview.html" class="doc-item">
@@ -740,7 +740,7 @@ graph TD
                         <h2>Privacy</h2>
                         <span class="badge">Short version</span>
                     </div>
-                    <p>Voice recognition uses your browser's built-in service (in Chrome, audio goes to Google). Volo's servers receive only the recognised command text and an anonymous device id. Deleting an account deactivates it, then a daily job erases it after 30 days by default. Full policy: <a class="inline" href="https://github.com/OPetricevic/volo/blob/main/PRIVACY.md">PRIVACY.md</a>.</p>
+                    <p>In the browser extension, voice recognition uses your browser's built-in service (in Chrome, audio goes to Google). Desktop dictation never sends audio anywhere: it runs on your PC, after a one-time 42 MB model download. Volo's servers receive only the recognised command text and an anonymous device id. Deleting an account deactivates it, then a daily job erases it after 30 days by default. Full policy: <a class="inline" href="https://github.com/OPetricevic/volo/blob/main/PRIVACY.md">PRIVACY.md</a>.</p>
                 </div>
 
             </div>
