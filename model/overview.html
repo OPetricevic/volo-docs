@@ -430,7 +430,7 @@
                 <p class="subtitle">DistilBERT fine-tuned for five-way intent classification and exported to ONNX for the Go API. It works end to end. Model 0.2.0 (retrained on varied phrasings) is correct 95% of the time alone on the held-out set and 88% on the cleaner second held-out set; the deployed hybrid scores 96% and 88% on the same sets. Still a pre-release: model-decided intents carry no site or query yet.</p>
                 <div class="stat-row">
                     <div class="stat-box"><div class="stat-num">5</div><div class="stat-label">Intent labels</div></div>
-                    <div class="stat-box"><div class="stat-num">~2,700</div><div class="stat-label">Training examples (377 original + ~2,300 extra)</div></div>
+                    <div class="stat-box"><div class="stat-num">2,439</div><div class="stat-label">Training examples (377 original + 2,062 extra)</div></div>
                     <div class="stat-box"><div class="stat-num" style="color:var(--green);">88%</div><div class="stat-label">Model alone, heldout2 (clean set)</div></div>
                     <div class="stat-box"><div class="stat-num" style="color:var(--green);">88%</div><div class="stat-label">Deployed hybrid, heldout2 (96% on heldout)</div></div>
                 </div>
@@ -465,7 +465,7 @@
                     <div class="diagram">
                         <pre class="mermaid">
 graph LR
-    Data["Dataset<br/><i>377 + ~2,300 extra train</i>"] --> Train["Fine-tune<br/><i>DistilBERT, 8 epochs max</i>"]
+    Data["Dataset<br/><i>377 + 2,062 extra train</i>"] --> Train["Fine-tune<br/><i>DistilBERT, 8 epochs max</i>"]
     Train --> Export["Export ONNX<br/><i>fp32 + int8, parity-checked</i>"]
     Export --> Rel["GitHub release<br/><i>model-0.2.0 + SHA-256</i>"]
     Rel --> CI["Deploy workflow<br/><i>download, verify, bake into image</i>"]
