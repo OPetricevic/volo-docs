@@ -300,13 +300,15 @@
             background: var(--accent-soft);
         }
     </style>
+    <link rel="icon" type="image/png" href="../assets/logo.png">
+    <link rel="stylesheet" href="../assets/volo-theme.css">
 </head>
 
 <body>
     <div class="layout">
         <aside class="sidebar">
             <a href="../index.html" class="sidebar-logo">
-                <span class="dot"></span>
+                <img class="logo-img" src="../assets/logo.png" alt="">
                 <span>Volo</span>
                 <span class="ver">v0.1.0</span>
             </a>
@@ -437,7 +439,7 @@ graph TD
   <span class="str">"iat"</span>: 1717228500,
   <span class="str">"exp"</span>: 1719820500   <span class="cm">// 30 days after issue</span>
 }</pre>
-                    <p><strong>Known gap.</strong> <code>POST /auth/logout</code> deletes the Redis cache entry, so that token dies immediately. <code>logout-all</code>, password reset and account deletion revoke the sessions in PostgreSQL but do <em>not</em> clear Redis, and the middleware trusts a Redis hit first. A token that was already cached keeps working until its cache entry expires (at most the token's remaining lifetime). The codebase does not yet fix this; the fix is to delete the cache keys, or check a per-user revocation marker, when revoking.</p>
+                    <p><strong>Revocation timing.</strong> <code>POST /auth/logout</code> deletes the Redis cache entry, so that token dies immediately. <code>logout-all</code>, password reset and account deletion revoke the sessions in PostgreSQL; cached entries cannot be enumerated per user, so the middleware trusts a Redis hit for at most <strong>one minute</strong> (and never past the session's expiry) before checking PostgreSQL again. A revoked token therefore stops working within a minute. Before this was capped, a cached token could keep working for up to its 30-day lifetime.</p>
                 </div>
 
                 <div class="section">
@@ -487,7 +489,7 @@ graph TD
 
     <script type="module">
         import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-        mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+        mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: { background: 'transparent', fontFamily: 'Inter, system-ui, sans-serif', primaryColor: '#0c1b27', primaryBorderColor: '#0ea5e9', primaryTextColor: '#f0f0f5', secondaryColor: '#101018', secondaryBorderColor: '#2a2a3d', secondaryTextColor: '#f0f0f5', tertiaryColor: '#0a0a10', tertiaryBorderColor: '#2a2a3d', tertiaryTextColor: '#c4c4d2', lineColor: '#7a7a95', textColor: '#c4c4d2', mainBkg: '#0c1b27', nodeBorder: '#0ea5e9', clusterBkg: '#0a0a10', clusterBorder: '#2a2a3d', edgeLabelBackground: '#060609', noteBkgColor: '#101018', noteTextColor: '#f0f0f5', noteBorderColor: '#2a2a3d', actorBkg: '#0c1b27', actorBorder: '#0ea5e9', actorTextColor: '#f0f0f5', actorLineColor: '#7a7a95', signalColor: '#7a7a95', signalTextColor: '#c4c4d2', labelBoxBkgColor: '#101018', labelTextColor: '#f0f0f5', loopTextColor: '#c4c4d2' } });
     </script>
 </body>
 

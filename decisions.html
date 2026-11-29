@@ -336,13 +336,15 @@
             }
         }
     </style>
+    <link rel="icon" type="image/png" href="assets/logo.png">
+    <link rel="stylesheet" href="assets/volo-theme.css">
 </head>
 
 <body>
     <div class="layout">
         <aside class="sidebar">
             <a href="index.html" class="sidebar-logo">
-                <span class="dot"></span>
+                <img class="logo-img" src="assets/logo.png" alt="">
                 <span>Volo</span>
                 <span class="ver">v0.1.0</span>
             </a>
@@ -502,7 +504,7 @@
                     </ul>
 
                     <h3>Update (0.1.0, 2026-11-29)</h3>
-                    <p>The limiter covers protected routes only (60 requests per minute per user) and fails open if Redis is down. Known gap: logout-all, password reset and account deletion revoke sessions in Postgres but not their Redis cache entries. See <a href="api/auth.html" style="color:var(--accent);">Authentication</a>.</p>
+                    <p>The limiter covers protected routes only (60 requests per minute per user) and fails open if Redis is down. Sessions are cached in Redis for at most one minute, so a revoked session stops working within a minute. See <a href="api/auth.html" style="color:var(--accent);">Authentication</a>.</p>
                 </div>
 
                 <h2>6. UUIDs Generated in Go (not Postgres)</h2>
@@ -719,7 +721,7 @@
                     <p>Slightly slower than pure stateless JWT (Redis lookup). But revocability is non-negotiable for a real app.</p>
 
                     <h3>Update (0.1.0, 2026-11-29)</h3>
-                    <p>Logout drops the Redis cache entry and is immediate. Logout-all, password reset and account deletion revoke the database sessions but leave cached entries, so an already-cached token can keep working until its cache entry expires. The fix (delete the cache keys on revocation) is not done yet.</p>
+                    <p>Logout drops the Redis cache entry and is immediate. Logout-all, password reset and account deletion revoke the database sessions and cannot enumerate cache keys, so the cache entry is capped at one minute (and never outlives the session): a revoked token stops working within a minute instead of lasting for the token's 30-day life. This was a real gap found while checking these docs against the code, and fixed in the same pass.</p>
                 </div>
 
                 <h2>17. Host-Managed Redis (not app-local sidecar)</h2>

@@ -288,13 +288,15 @@
             background: var(--accent-soft);
         }
     </style>
+    <link rel="icon" type="image/png" href="../assets/logo.png">
+    <link rel="stylesheet" href="../assets/volo-theme.css">
 </head>
 
 <body>
     <div class="layout">
         <aside class="sidebar">
             <a href="../index.html" class="sidebar-logo">
-                <div class="dot"></div>
+                <img class="logo-img" src="../assets/logo.png" alt="">
                 <span>Volo</span>
                 <span class="ver">v0.1.0</span>
             </a>
@@ -517,18 +519,7 @@ CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent</pre>
 
     <script type="module">
         import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
-        mermaid.initialize({
-            startOnLoad: true,
-            theme: 'dark',
-            themeVariables: {
-                primaryColor: '#313338',
-                primaryTextColor: '#f2f3f5',
-                primaryBorderColor: '#3f4147',
-                lineColor: '#949ba4',
-                secondaryColor: '#2b2d31',
-                tertiaryColor: '#1e1f22'
-            }
-        });
+        mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: { background: 'transparent', fontFamily: 'Inter, system-ui, sans-serif', primaryColor: '#0c1b27', primaryBorderColor: '#0ea5e9', primaryTextColor: '#f0f0f5', secondaryColor: '#101018', secondaryBorderColor: '#2a2a3d', secondaryTextColor: '#f0f0f5', tertiaryColor: '#0a0a10', tertiaryBorderColor: '#2a2a3d', tertiaryTextColor: '#c4c4d2', lineColor: '#7a7a95', textColor: '#c4c4d2', mainBkg: '#0c1b27', nodeBorder: '#0ea5e9', clusterBkg: '#0a0a10', clusterBorder: '#2a2a3d', edgeLabelBackground: '#060609', noteBkgColor: '#101018', noteTextColor: '#f0f0f5', noteBorderColor: '#2a2a3d', actorBkg: '#0c1b27', actorBorder: '#0ea5e9', actorTextColor: '#f0f0f5', actorLineColor: '#7a7a95', signalColor: '#7a7a95', signalTextColor: '#c4c4d2', labelBoxBkgColor: '#101018', labelTextColor: '#f0f0f5', loopTextColor: '#c4c4d2' } });
     </script>
 </body>
 
