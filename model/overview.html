@@ -419,201 +419,140 @@
                 <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
             </div>
             <div class="content">
-
                 <div class="eyebrow">Machine Learning</div>
                 <h1>ML Pipeline</h1>
-                <p class="subtitle">DistilBERT fine-tuned for intent classification. Trained on SNIPS + custom examples, exported to ONNX, loaded in Go for CPU inference at ~8ms.</p>
-
+                <p class="subtitle">DistilBERT fine-tuned for five-way intent classification and exported to ONNX for the Go API. It works end to end, but on unseen phrasings it is correct 71% of the time alone and 52% inside the deployed hybrid. Treat it as a prototype.</p>
                 <div class="stat-row">
-                    <div class="stat-box">
-                        <div class="stat-num">67M</div>
-                        <div class="stat-label">Parameters</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-num">5</div>
-                        <div class="stat-label">Intent Labels</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-num">~8ms</div>
-                        <div class="stat-label">Inference (CPU)</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-num">65MB</div>
-                        <div class="stat-label">Model (quantized)</div>
-                    </div>
+                    <div class="stat-box"><div class="stat-num">5</div><div class="stat-label">Intent labels</div></div>
+                    <div class="stat-box"><div class="stat-num">377</div><div class="stat-label">Training examples</div></div>
+                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">71%</div><div class="stat-label">Model alone, held-out</div></div>
+                    <div class="stat-box"><div class="stat-num" style="color:var(--yellow);">52%</div><div class="stat-label">Deployed hybrid, held-out</div></div>
                 </div>
 
-                <!-- Section 1: Pipeline -->
                 <section>
                     <div class="sec-head"><span class="num">01</span>
-                        <h2>Training Pipeline</h2>
+                        <h2>Read this before trusting the model</h2>
                     </div>
-                    <p class="sec-intro">End-to-end from raw data to deployed model in Go.</p>
+                    <p class="sec-intro">The shipped model scores 100% on its own evaluation file. That number means nothing: the file is generated from the same templates as the training data. The honest test is <code>data/heldout_eval.json</code>, 100 hand-written phrasings that avoid those templates, scored on 2026-11-29 through the deployed staging API.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Setup</th><th>Held-out accuracy</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Rule parser only</td><td>27%</td></tr>
+                            <tr><td>ONNX model only</td><td><strong>71%</strong> (search 20/20, browser-control 18/20, navigate 12/20, open-and-play 14/20, open-and-search 7/20)</td></tr>
+                            <tr><td><strong>Deployed hybrid</strong> (rules first, model overrides only if more confident)</td><td><strong>52%</strong></td></tr>
+                        </tbody>
+                    </table>
+                    <p><strong>Known limitation.</strong> The model is under-confident (a correct &quot;close tab&quot; scores about 0.50), so it rarely beats the rules' default 0.60 and its correct answers are thrown away. When the rules claim 0.80 or more they are wrong 10 times out of 18. And a model verdict contains only an intent, no site or query, so it cannot simply replace the rules. The model is a prototype, not production-grade. It improves nothing the browser extension does today, because the extension executes commands with its own local rules (see Intent Parser).</p>
+                </section>
 
+                <section>
+                    <div class="sec-head"><span class="num">02</span>
+                        <h2>Training pipeline</h2>
+                    </div>
+                    <p class="sec-intro">From data to a model baked into the API image.</p>
                     <div class="diagram">
                         <pre class="mermaid">
 graph LR
-    Data["📊 SNIPS + Custom<br/><i>~1000 examples</i>"] --> Prep["🔧 Prepare<br/><i>Augment + split</i>"]
-    Prep --> Train["🧠 Fine-tune<br/><i>DistilBERT · 5 epochs</i>"]
-    Train --> Export["📦 Export ONNX<br/><i>Quantize INT8</i>"]
-    Export --> Deploy["⚡ Load in Go<br/><i>onnxruntime-go</i>"]
+    Data["Dataset<br/><i>377 train / 67 eval</i>"] --> Train["Fine-tune<br/><i>DistilBERT, 8 epochs max</i>"]
+    Train --> Export["Export ONNX<br/><i>fp32 + int8, parity-checked</i>"]
+    Export --> Rel["GitHub release<br/><i>model-0.1.0 + SHA-256</i>"]
+    Rel --> CI["Deploy workflow<br/><i>download, verify, bake into image</i>"]
+    CI --> Go["Go API<br/><i>ONNX Runtime, -tags onnx</i>"]
             </pre>
                     </div>
                 </section>
 
-                <!-- Section 2: Why DistilBERT -->
-                <section>
-                    <div class="sec-head"><span class="num">02</span>
-                        <h2>Why DistilBERT</h2>
-                    </div>
-                    <p class="sec-intro">The sweet spot between accuracy and inference speed for a classification task.</p>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Model</th>
-                                <th>Params</th>
-                                <th>Inference</th>
-                                <th>Why not</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>DistilBERT ✓</strong></td>
-                                <td>67M</td>
-                                <td>~8ms CPU</td>
-                                <td>Chosen — right balance</td>
-                            </tr>
-                            <tr>
-                                <td>TinyBERT</td>
-                                <td>14M</td>
-                                <td>~3ms</td>
-                                <td>Accuracy drops too much</td>
-                            </tr>
-                            <tr>
-                                <td>GPT-4o-mini</td>
-                                <td>—</td>
-                                <td>~500ms</td>
-                                <td>Needs internet, costs money</td>
-                            </tr>
-                            <tr>
-                                <td>Phi-3</td>
-                                <td>3.8B</td>
-                                <td>~2s</td>
-                                <td>Way too heavy for classification</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </section>
-
-                <!-- Section 3: Dataset -->
                 <section>
                     <div class="sec-head"><span class="num">03</span>
                         <h2>Dataset</h2>
                     </div>
-                    <p class="sec-intro">SNIPS NLU benchmark (MIT licensed) supplemented with custom browser command examples.</p>
-
-                    <pre><code>[
-  { <span class="str">"text"</span>: <span class="str">"search for react hooks"</span>, <span class="str">"intent"</span>: <span class="str">"search"</span> },
-  { <span class="str">"text"</span>: <span class="str">"open youtube"</span>, <span class="str">"intent"</span>: <span class="str">"navigate"</span> },
-  { <span class="str">"text"</span>: <span class="str">"open youtube play lofi"</span>, <span class="str">"intent"</span>: <span class="str">"open-and-play"</span> },
-  { <span class="str">"text"</span>: <span class="str">"close this tab"</span>, <span class="str">"intent"</span>: <span class="str">"browser-control"</span> },
-  { <span class="str">"text"</span>: <span class="str">"um find that golang tutorial"</span>, <span class="str">"intent"</span>: <span class="str">"search"</span> }
-]</code></pre>
-
-                    <p>Augmentation: filler words ("um", "uh", "like"), case variations, typos simulate real speech recognition output.</p>
-                </section>
-
-                <!-- Section 4: Docker Steps -->
-                <section>
-                    <div class="sec-head"><span class="num">04</span>
-                        <h2>Training Steps (Docker)</h2>
-                    </div>
-                    <p class="sec-intro">All training runs inside Docker — no Python version conflicts.</p>
-
-                    <pre><code><span class="cm"># 1. Start the ML container</span>
-docker compose -f docker-compose.dev.yml up -d model
-
-<span class="cm"># 2. Prepare dataset (downloads SNIPS, generates custom, augments)</span>
-docker compose exec model python scripts/prepare_dataset.py
-
-<span class="cm"># 3. Train DistilBERT (~10 min on CPU)</span>
-docker compose exec model python scripts/train.py
-
-<span class="cm"># 4. Export to ONNX + quantize</span>
-docker compose exec model python scripts/export_onnx.py
-
-<span class="cm"># 5. Copy to API</span>
-cp volo-model/models/volo-intent-quantized.onnx volo-api/models/intent.onnx
-cp -r volo-model/models/tokenizer volo-api/models/tokenizer</code></pre>
-                </section>
-
-                <!-- Section 5: Go Integration -->
-                <section>
-                    <div class="sec-head"><span class="num">05</span>
-                        <h2>Go Integration</h2>
-                    </div>
-                    <p class="sec-intro">ONNX Runtime loaded at startup. Windows uses a stub (onnxruntime doesn't compile); Linux runs the real model.</p>
-
-                    <pre><code><span class="kw">func</span> (p *HybridParser) <span class="fn">Parse</span>(transcript <span class="kw">string</span>) Result {
-    <span class="cm">// Fast path: rule-based (~1ms)</span>
-    result := p.ruleBased.<span class="fn">Parse</span>(transcript)
-    <span class="kw">if</span> result.Confidence >= <span class="kw">0.80</span> {
-        <span class="kw">return</span> result
-    }
-
-    <span class="cm">// Fallback: ML model (~8ms)</span>
-    <span class="kw">if</span> p.model != <span class="kw">nil</span> {
-        mlResult := p.model.<span class="fn">Parse</span>(transcript)
-        <span class="kw">if</span> mlResult.Confidence > result.Confidence {
-            <span class="kw">return</span> mlResult
-        }
-    }
-    <span class="kw">return</span> result
-}</code></pre>
-                </section>
-
-                <!-- Section 6: Performance -->
-                <section>
-                    <div class="sec-head"><span class="num">06</span>
-                        <h2>Performance</h2>
-                    </div>
+                    <p class="sec-intro">Small and templated, which is the root of the quality problem.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Metric</th>
-                                <th>Value</th>
-                            </tr>
+                            <tr><th>File</th><th>Size</th><th>Purpose</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Rule-based inference</td>
-                                <td>~1ms</td>
-                            </tr>
-                            <tr>
-                                <td>DistilBERT inference (CPU)</td>
-                                <td>~8ms</td>
-                            </tr>
-                            <tr>
-                                <td>Model size (quantized)</td>
-                                <td>~65 MB</td>
-                            </tr>
-                            <tr>
-                                <td>Memory usage</td>
-                                <td>~150 MB</td>
-                            </tr>
-                            <tr>
-                                <td>Max input length</td>
-                                <td>64 tokens</td>
-                            </tr>
-                            <tr>
-                                <td>Rule-based coverage</td>
-                                <td>80%+ of commands</td>
-                            </tr>
-                            <tr>
-                                <td>Expected accuracy</td>
-                                <td>92-96% (5 intents)</td>
-                            </tr>
+                            <tr><td><code>data/train.json</code></td><td>377 (317 custom, 60 augmented with filler words)</td><td>Training. By label: search 157, open-and-search 106, open-and-play 48, navigate 46, browser-control 20</td></tr>
+                            <tr><td><code>data/eval.json</code></td><td>67</td><td>Templated evaluation during training (do not trust its score)</td></tr>
+                            <tr><td><code>data/heldout_eval.json</code></td><td>100</td><td>Hand-written phrasings kept <strong>out of training</strong>: the honest measurement</td></tr>
+                        </tbody>
+                    </table>
+                    <p><code>prepare_dataset.py</code> can add the SNIPS benchmark (MIT licensed, remapped to Volo's labels), but that download is optional and the data actually used for the shipped model contains no SNIPS rows, only custom examples and their augmentations. Augmentation adds filler words (&quot;um&quot;, &quot;uh&quot;, &quot;like&quot;) to roughly a fifth of the examples to mimic speech-recognition output.</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">04</span>
+                        <h2>Training and export steps</h2>
+                    </div>
+                    <p class="sec-intro">Runs on a laptop CPU without Docker (a Docker/Jupyter setup also exists in <code>docker-compose.dev.yml</code>).</p>
+                    <pre><code><span class="cm"># from volo-model/</span>
+python -m venv .venv &amp;&amp; source .venv/bin/activate     <span class="cm"># Windows: .venv/Scripts/activate</span>
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install transformers datasets accelerate onnx onnxruntime pandas numpy scikit-learn pyyaml tqdm
+
+python scripts/prepare_dataset.py    <span class="cm"># data/train.json, data/eval.json</span>
+python scripts/train.py              <span class="cm"># about 2 min on CPU for this dataset</span>
+python scripts/export_onnx.py        <span class="cm"># fp32 + int8 ONNX, verifies parity with PyTorch</span>
+
+<span class="cm"># install into the API (the .onnx is gitignored)</span>
+cp models/volo-intent-quantized.onnx ../volo-api/models/intent.onnx</code></pre>
+                    <table>
+                        <thead>
+                            <tr><th>Detail</th><th>Value</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Base model</td><td><code>distilbert-base-uncased</code> (67M parameters), sequence classification, 5 labels, max 64 tokens</td></tr>
+                            <tr><td>Training</td><td>Up to 8 epochs, batch 32, learning rate 3e-5, weight decay 0.01, best checkpoint by macro-F1, early stopping with patience 3</td></tr>
+                            <tr><td>Export</td><td><code>torch.onnx.export</code> (opset 17) then dynamic int8 quantization with onnxruntime; no <code>optimum</code> needed</td></tr>
+                            <tr><td>Self-check</td><td>The script fails if the ONNX output does not match PyTorch, and drops the int8 model if it disagrees with fp32 on the eval set</td></tr>
+                            <tr><td>Size</td><td>int8 about 64 MB (shipped), fp32 about 268 MB (not shipped)</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">05</span>
+                        <h2>Deployment of the model</h2>
+                    </div>
+                    <p class="sec-intro">The API reads three things from <code>VOLO_MODEL_PATH</code>: <code>intent.onnx</code>, <code>model-config.json</code> and <code>tokenizer/vocab.txt</code>.</p>
+                    <ul>
+                        <li><code>intent.onnx</code> is gitignored. It is published once as the <code>model-0.1.0</code> GitHub pre-release asset with a <code>.sha256</code> file; bump the minor version (for example <code>model-0.2.0</code>) when the model is retrained and point <code>MODEL_RELEASE_TAG</code> at it.</li>
+                        <li>The deploy workflow downloads the asset, verifies the checksum and fails if the release is missing, so a deploy can never silently fall back to rules-only. The Dockerfile then copies <code>models/</code> into the image.</li>
+                        <li>The Go side uses ONNX Runtime behind the <code>onnx</code> build tag with a pure-Go WordPiece tokenizer; details and the Linux/glibc image on the Intent Parser and Deployment pages.</li>
+                        <li>Verify on the real model: <code>CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent</code> (with <code>VOLO_ONNXRUNTIME_LIB</code> set).</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">06</span>
+                        <h2>Re-measuring and next steps</h2>
+                    </div>
+                    <p class="sec-intro">Re-measure after any change to the model or the hybrid policy.</p>
+                    <pre>python scripts/eval_api.py https://api.example.com    <span class="cm"># standard library only; scores the whole deployed system</span></pre>
+                    <p>The script registers a throwaway device, sends each held-out phrasing to <code>POST /command</code>, compares the returned action with the label and clears that device's history. Keep <code>heldout_eval.json</code> out of training so it stays honest.</p>
+                    <ul>
+                        <li>Collect real, opt-in transcripts and retrain on more varied data with more epochs</li>
+                        <li>Add entity extraction (site and query) so a model-decided intent can build a URL</li>
+                        <li>Then change the hybrid policy (the model currently loses to the rules' default confidence) and re-run the held-out evaluation</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">07</span>
+                        <h2>Why DistilBERT</h2>
+                    </div>
+                    <p class="sec-intro">Design rationale; the alternatives were not benchmarked here.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Model</th><th>Params</th><th>Why not</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><strong>DistilBERT</strong> (chosen)</td><td>67M</td><td>Small enough for CPU inference, easy ONNX export, no GPU needed</td></tr>
+                            <tr><td>TinyBERT</td><td>14M</td><td>Expected to lose too much accuracy</td></tr>
+                            <tr><td>A hosted LLM API</td><td>n/a</td><td>Needs internet and money for a task that is classification</td></tr>
+                            <tr><td>A 3B-class local LLM</td><td>3.8B</td><td>Far too heavy for classifying five intents</td></tr>
                         </tbody>
                     </table>
                 </section>
@@ -621,7 +560,7 @@ cp -r volo-model/models/tokenizer volo-api/models/tokenizer</code></pre>
             </div>
         </div>
     </div>
-    </div>
+
     <script type="module">
         import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
     mermaid.initialize({ startOnLoad: true, theme: 'dark' });
