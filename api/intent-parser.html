@@ -296,7 +296,7 @@
             <a href="../index.html" class="sidebar-logo">
                 <div class="dot"></div>
                 <span>Volo</span>
-                <span class="ver">docs</span>
+                <span class="ver">v0.1.0</span>
             </a>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Getting Started</div>
@@ -314,6 +314,7 @@
                 <a href="testing.html" class="sidebar-link">Testing</a>
                 <a href="deployment.html" class="sidebar-link">Deployment</a>
                 <a href="observability.html" class="sidebar-link">Observability</a>
+                <a href="operations.html" class="sidebar-link">Operations</a>
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Clients</div>
@@ -339,22 +340,25 @@
 
             <div class="content">
                 <h1>Intent Parser</h1>
-                <p class="lead">Hybrid rule-based + ML parser that converts raw voice transcripts into structured commands. Fast path handles 80%+ of requests in ~1ms; DistilBERT ONNX fallback handles ambiguous inputs in ~8ms.</p>
-
+                <p class="lead">A hybrid parser turns a voice transcript into a structured command: rules first, an ONNX DistilBERT classifier as fallback. The model exists and runs in production images, but its measured quality is modest; the numbers are on this page.</p>
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">01</span>
-                        <h2>Hybrid Decision Flow</h2>
+                        <h2>Hybrid decision flow</h2>
                     </div>
+                    <p>The command service runs the rule-based parser first. If its confidence is at least 0.80 that answer is returned. Otherwise, when an ONNX model is loaded, the model classifies the transcript, and its answer replaces the rules' answer only if the model's confidence is <em>higher</em> than the rules'. If the model is missing, disabled or less confident, the rules' answer is returned even when it is weak.</p>
                     <div class="mermaid-wrapper">
                         <pre class="mermaid">
 graph TD
-    T(["🎤 Transcript"])
-    T --> RP["Rule-Based Parser<br/><i>Regex + keyword matching</i>"]
-    RP --> CK{"Confidence<br/>≥ 0.80?"}
-    CK -->|"Yes ✓"| EXEC(["✅ Execute<br/><i>~1ms fast path</i>"])
-    CK -->|"No ✗"| ML["DistilBERT ONNX<br/><i>Fine-tuned classifier</i>"]
-    ML --> RES(["✅ Execute<br/><i>~8ms ML path</i>"])
+    T(["Transcript"]) --> RP["Rule-based parser<br/><i>regex + site map</i>"]
+    RP --> CK{"Confidence<br/>>= 0.80?"}
+    CK -->|"yes"| EXEC(["Return rules result<br/><i>action, target, query, URL</i>"])
+    CK -->|"no"| LD{"Model loaded?"}
+    LD -->|"no"| EXEC2(["Return rules result<br/><i>(fallback search, 0.60)</i>"])
+    LD -->|"yes"| ML["DistilBERT ONNX<br/><i>intent + confidence</i>"]
+    ML --> CMP{"Model conf ><br/>rules conf?"}
+    CMP -->|"yes"| MLR(["Return model result<br/><i>action + confidence only</i>"])
+    CMP -->|"no"| EXEC2
                         </pre>
                     </div>
                 </div>
@@ -362,96 +366,37 @@ graph TD
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">02</span>
-                        <h2>Intent Categories</h2>
+                        <h2>Measured accuracy (read this first)</h2>
                     </div>
+                    <p>The shipped model reports 100% on its own templated evaluation set, which means nothing: that set is built from the same templates as the training data. The honest number comes from <code>volo-model/data/heldout_eval.json</code>, 100 hand-written phrasings that avoid the training templates, scored on 2026-11-29 with <code>python scripts/eval_api.py</code> against the staging API (so it measures the whole deployed system).</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Intent</th>
-                                <th>Description</th>
-                                <th>Example</th>
-                            </tr>
+                            <tr><th>Setup</th><th>Held-out accuracy (100 phrasings)</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>search</td>
-                                <td>Google search for a query</td>
-                                <td>"search react hooks tutorial"</td>
-                            </tr>
-                            <tr>
-                                <td>navigate</td>
-                                <td>Open a known site</td>
-                                <td>"open youtube", "go to github"</td>
-                            </tr>
-                            <tr>
-                                <td>open-and-search</td>
-                                <td>Open site + search within it</td>
-                                <td>"open youtube lofi beats"</td>
-                            </tr>
-                            <tr>
-                                <td>open-and-play</td>
-                                <td>Open site + search + autoplay</td>
-                                <td>"open youtube play lofi"</td>
-                            </tr>
-                            <tr>
-                                <td>browser-control</td>
-                                <td>Tab/navigation control</td>
-                                <td>"go back", "close tab", "scroll down"</td>
-                            </tr>
+                            <tr><td>Rule parser only</td><td>27%</td></tr>
+                            <tr><td>ONNX model only</td><td><strong>71%</strong> (search 20/20, browser-control 18/20, navigate 12/20, open-and-play 14/20, open-and-search 7/20)</td></tr>
+                            <tr><td><strong>Deployed hybrid</strong> (rules first, model overrides only if more confident)</td><td><strong>52%</strong></td></tr>
                         </tbody>
                     </table>
+                    <p><strong>Known limitation.</strong> The hybrid is worse than the model alone, for three reasons: (1) the model is under-confident (a correct &quot;close tab&quot; scores about 0.50), so it rarely beats the rules' default 0.60 and its correct answers are discarded; (2) when the rules claim 0.80 or more they are wrong 10 times out of 18 on this set; (3) a model verdict carries only an intent, with no site or query, so it cannot simply replace the rules. The model was trained on 377 small, templated examples. It is a prototype, not production-grade, and these numbers are the reason. Planned fix: collect real (opt-in) transcripts, retrain with more varied data, add entity extraction for model-decided intents, change the hybrid policy, then re-run the evaluation.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">03</span>
-                        <h2>Rule-Based Parser</h2>
+                        <h2>Intent categories</h2>
                     </div>
-                    <p>Rules are evaluated in priority order. First match wins. Higher priority = more specific pattern.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Priority</th>
-                                <th>Pattern</th>
-                                <th>Confidence</th>
-                            </tr>
+                            <tr><th>Intent</th><th>Description</th><th>Example</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>1</td>
-                                <td>Browser control (exact match)</td>
-                                <td>0.95</td>
-                            </tr>
-                            <tr>
-                                <td>2</td>
-                                <td>Open + play (regex + known site)</td>
-                                <td>0.92</td>
-                            </tr>
-                            <tr>
-                                <td>3</td>
-                                <td>Open + search (regex + known site)</td>
-                                <td>0.90</td>
-                            </tr>
-                            <tr>
-                                <td>4</td>
-                                <td>Navigate (known site)</td>
-                                <td>0.92</td>
-                            </tr>
-                            <tr>
-                                <td>5</td>
-                                <td>Search (explicit keyword)</td>
-                                <td>0.90</td>
-                            </tr>
-                            <tr>
-                                <td>6</td>
-                                <td>Navigate (raw URL with dot)</td>
-                                <td>0.85</td>
-                            </tr>
-                            <tr>
-                                <td>7</td>
-                                <td>Fallback (entire text → Google)</td>
-                                <td>0.60</td>
-                            </tr>
+                            <tr><td>search</td><td>Google search for a query</td><td>&quot;search react hooks tutorial&quot;</td></tr>
+                            <tr><td>navigate</td><td>Open a known site or a URL</td><td>&quot;open youtube&quot;, &quot;go to github&quot;</td></tr>
+                            <tr><td>open-and-search</td><td>Open a site and search inside it</td><td>&quot;open youtube lofi beats&quot;</td></tr>
+                            <tr><td>open-and-play</td><td>Same, flagged for auto-play</td><td>&quot;open youtube play lofi&quot;</td></tr>
+                            <tr><td>browser-control</td><td>Tab and page control (back, forward, close-tab, new-tab, scroll-up, scroll-down)</td><td>&quot;go back&quot;, &quot;close tab&quot;</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -459,137 +404,113 @@ graph TD
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">04</span>
-                        <h2>Parse Result</h2>
+                        <h2>Rule-based parser</h2>
                     </div>
-                    <p>Every parse returns a structured result with action, target, query, confidence score, and executable URL.</p>
-                    <pre>{
-  <span class="str">"action"</span>: <span class="str">"open-and-play"</span>,
-  <span class="str">"target"</span>: <span class="str">"youtube"</span>,
-  <span class="str">"query"</span>: <span class="str">"lofi hip hop"</span>,
-  <span class="str">"confidence"</span>: <span class="kw">0.92</span>,
-  <span class="str">"execute_url"</span>: <span class="str">"https://www.youtube.com/results?search_query=lofi+hip+hop"</span>,
-  <span class="str">"auto_play"</span>: <span class="kw">true</span>
-}</pre>
+                    <p>Rules are tried in this order and the first match wins (<code>internal/intent/parser.go</code>). Input is lowercased and trimmed.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Order</th><th>Pattern</th><th>Confidence</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>Browser control: exact phrases (<code>go back</code>, <code>back</code>, <code>forward</code>, <code>close tab</code>, <code>new tab</code>, ...)</td><td>0.95</td></tr>
+                            <tr><td>1</td><td>Browser control: starts with <code>scroll down</code> or <code>scroll up</code></td><td>0.90</td></tr>
+                            <tr><td>2</td><td><code>open &lt;site&gt; play &lt;query&gt;</code> with a known site</td><td>0.92</td></tr>
+                            <tr><td>3</td><td><code>open &lt;site&gt; &lt;query&gt;</code> with a known site</td><td>0.90</td></tr>
+                            <tr><td>4</td><td><code>open|go to|goto &lt;text with a dot&gt;</code> (treated as a URL, <code>https://</code> added)</td><td>0.85</td></tr>
+                            <tr><td>4</td><td><code>open|go to|goto &lt;known site&gt;</code></td><td>0.92</td></tr>
+                            <tr><td>5</td><td><code>search|search for|look up|find &lt;query&gt;</code> (Google)</td><td>0.90</td></tr>
+                            <tr><td>6</td><td>Fallback: the whole text becomes a Google search</td><td>0.60</td></tr>
+                        </tbody>
+                    </table>
+                    <p>Known sites: youtube, google, github, twitter/x, reddit, spotify, discord, gmail, netflix, twitch, linkedin, stackoverflow. Only youtube, google, github, spotify and reddit have a site-search URL; other sites open their home page. The command response sets <code>execute.auto_play</code> for <code>open-and-play</code>.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">05</span>
-                        <h2>Hybrid Flow Implementation</h2>
+                        <h2>Site resolution</h2>
                     </div>
-                    <pre><span class="kw">func</span> (h *<span class="fn">HybridParser</span>) <span class="fn">Parse</span>(transcript <span class="kw">string</span>) (*ParseResult, <span class="kw">error</span>) {
-    <span class="cm">// Fast path: rule-based parser</span>
-    result := h.ruleParser.Parse(transcript)
-
-    <span class="kw">if</span> result.Confidence >= <span class="kw">0.80</span> {
-        <span class="kw">return</span> result, <span class="kw">nil</span>  <span class="cm">// ~1ms</span>
-    }
-
-    <span class="cm">// Slow path: ML model fallback</span>
-    <span class="kw">if</span> h.modelParser != <span class="kw">nil</span> {
-        mlResult, err := h.modelParser.Classify(transcript)
-        <span class="kw">if</span> err == <span class="kw">nil</span> &amp;&amp; mlResult.Confidence > result.Confidence {
-            <span class="kw">return</span> mlResult, <span class="kw">nil</span>  <span class="cm">// ~8ms</span>
-        }
-    }
-
-    <span class="cm">// Final fallback: use rule-based result even if low confidence</span>
-    <span class="kw">return</span> result, <span class="kw">nil</span>
-}</pre>
+                    <p>A site word is cleaned to lowercase letters and digits, then resolved by direct match, alias, and finally a substring match (first hit in map order, so very short or ambiguous words can resolve unpredictably).</p>
+                    <div class="mermaid-wrapper">
+                        <pre class="mermaid">
+graph LR
+    Input(["'open tube'"]) --> Direct{"Direct match<br/>in site map?"}
+    Direct -->|"yes"| Resolve(["youtube.com"])
+    Direct -->|"no"| Alias{"Alias?"}
+    Alias -->|"yes"| Resolve
+    Alias -->|"no"| Contains{"Substring<br/>match?"}
+    Contains -->|"yes"| Resolve
+    Contains -->|"no"| Fall(["Not a site:<br/>rule does not match"])
+                        </pre>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr><th>Alias</th><th>Resolves to</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>tube, yt</td><td>youtube</td></tr>
+                            <tr><td>gh</td><td>github</td></tr>
+                            <tr><td>tw</td><td>twitter</td></tr>
+                            <tr><td>so</td><td>stackoverflow</td></tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">06</span>
-                        <h2>Site Resolution</h2>
+                        <h2>ONNX model runtime</h2>
                     </div>
-                    <p>When a user says "open youtube" or "open tube", the parser resolves the site through a cascading lookup.</p>
-                    <div class="mermaid-wrapper">
-                        <pre class="mermaid">
-graph LR
-    Input(["🎤 'open tube'"]) --> Direct{"Direct match<br/>in sites table?"}
-    Direct -->|"No"| Alias{"Alias match?<br/>'tube' → 'youtube'"}
-    Alias -->|"Yes ✓"| Resolve(["youtube.com"])
-    Direct -->|"Yes ✓"| Resolve
-    Alias -->|"No"| Contains{"Contains/partial<br/>match?"}
-    Contains -->|"Yes"| Resolve
-    Contains -->|"No"| Google(["Google search<br/>'tube'"])
-                        </pre>
-                    </div>
+                    <p>The model is a fine-tuned DistilBERT (5 classes, 64 token maximum) exported to ONNX and quantized to int8 (about 64 MB). Inference uses ONNX Runtime through <code>github.com/yalue/onnxruntime_go</code>, which needs cgo and the shared library, so it sits behind a Go build tag.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Alias</th>
-                                <th>Resolves To</th>
-                            </tr>
+                            <tr><th>Piece</th><th>How it works</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>tube, yt</td>
-                                <td>youtube</td>
-                            </tr>
-                            <tr>
-                                <td>gh</td>
-                                <td>github</td>
-                            </tr>
-                            <tr>
-                                <td>gm, mail</td>
-                                <td>gmail</td>
-                            </tr>
-                            <tr>
-                                <td>g, goog</td>
-                                <td>google</td>
-                            </tr>
-                            <tr>
-                                <td>spot</td>
-                                <td>spotify</td>
-                            </tr>
+                            <tr><td><code>-tags onnx</code></td><td>Real inference (<code>onnx_runtime.go</code>). Without the tag, <code>onnx_stub.go</code> is compiled and the model is disabled, so plain <code>go build</code>, tests and Windows development run rules-only.</td></tr>
+                            <tr><td>Shared library</td><td><code>libonnxruntime.so</code> (1.31.0, taken from the official Python wheel) is copied into the image; <code>VOLO_ONNXRUNTIME_LIB</code> points at it.</td></tr>
+                            <tr><td>Model files</td><td><code>intent.onnx</code>, <code>model-config.json</code> and <code>tokenizer/vocab.txt</code> in <code>VOLO_MODEL_PATH</code> (default <code>./models</code>, <code>/app/models</code> in the image). If any is missing the API logs it and runs rules-only.</td></tr>
+                            <tr><td>Tokenizer</td><td>A Go implementation of BERT's basic tokenizer plus greedy longest-match WordPiece (<code>##</code> continuations), CLS/SEP, padded or truncated to 64. Tests check it against HuggingFace token ids and the ONNX output against Python predictions.</td></tr>
+                            <tr><td>Concurrency</td><td>One session guarded by a mutex; concurrent requests are safe (covered by tests).</td></tr>
+                            <tr><td>Distribution</td><td><code>intent.onnx</code> is gitignored (64 MB). It is published as the <code>model-0.1.0</code> GitHub pre-release asset with a SHA-256 file; the deploy workflow downloads it, verifies the checksum (a missing model fails the deploy) and the Dockerfile copies it into the image.</td></tr>
                         </tbody>
                     </table>
+                    <pre><span class="cm"># Build the production image variant locally</span>
+CGO_ENABLED=1 go build -tags onnx -o volo-api ./cmd/server
+
+<span class="cm"># Run only the real-model tests</span>
+VOLO_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so \
+CGO_ENABLED=1 go test -tags onnx -run ONNX -v ./internal/intent</pre>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">07</span>
+                        <h2>What clients do with the result</h2>
+                    </div>
+                    <p><code>POST /command</code> returns the parse and records it in the history. The browser extension does <em>not</em> act on that response: it parses locally with its own copy of the rules (so commands execute instantly and offline) and sends the transcript to the API in the background for history and suggestions. So today the server-side model affects what is recorded, not what the extension does. The desktop app has no voice input yet.</p>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">08</span>
                         <h2>Performance</h2>
                     </div>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Metric</th>
-                                <th>Value</th>
-                            </tr>
+                            <tr><th>Metric</th><th>Value</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Rule-based latency</td>
-                                <td>~1ms</td>
-                            </tr>
-                            <tr>
-                                <td>DistilBERT latency</td>
-                                <td>~8ms</td>
-                            </tr>
-                            <tr>
-                                <td>Model size (ONNX)</td>
-                                <td>~65MB</td>
-                            </tr>
-                            <tr>
-                                <td>Model memory</td>
-                                <td>~150MB</td>
-                            </tr>
-                            <tr>
-                                <td>Max input tokens</td>
-                                <td>64</td>
-                            </tr>
-                            <tr>
-                                <td>Rule-based coverage</td>
-                                <td>80%+</td>
-                            </tr>
+                            <tr><td>Rule-based parse</td><td>about 1 ms (design figure)</td></tr>
+                            <tr><td>DistilBERT inference</td><td>about 8 ms on CPU (figure from the training README, not re-measured on the staging VM)</td></tr>
+                            <tr><td>Whole <code>POST /command</code> on staging</td><td>p95 96 ms at 100 concurrent users (includes auth, Redis and the database insert); see Operations</td></tr>
+                            <tr><td>Model size</td><td>about 64 MB int8 ONNX (about 268 MB fp32 export is not shipped)</td></tr>
+                            <tr><td>Max input</td><td>64 tokens</td></tr>
                         </tbody>
                     </table>
                 </div>
-
                 <a href="../index.html" class="back-link">← Back to docs</a>
+
             </div>
         </div>
     </div>

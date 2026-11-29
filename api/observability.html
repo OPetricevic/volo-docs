@@ -303,7 +303,7 @@
             <a href="../index.html" class="sidebar-logo">
                 <div class="dot"></div>
                 <span>Volo</span>
-                <span class="ver">docs</span>
+                <span class="ver">v0.1.0</span>
             </a>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Getting Started</div>
@@ -321,6 +321,7 @@
                 <a href="testing.html" class="sidebar-link">Testing</a>
                 <a href="deployment.html" class="sidebar-link">Deployment</a>
                 <a href="observability.html" class="sidebar-link active">Observability</a>
+                <a href="operations.html" class="sidebar-link">Operations</a>
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Clients</div>
@@ -346,46 +347,23 @@
 
             <div class="content">
                 <h1>Observability &amp; Error Tracking</h1>
-                <p class="lead">Three-layer approach to answering: Is it working? How well? What broke? Sentry for crashes, Prometheus for metrics, structured logging for traces.</p>
-
+                <p class="lead">Health endpoints, a Prometheus metrics endpoint, optional Sentry and JSON logs are built into the API. What is actually attached on staging is a 15-minute synthetic smoke test; Prometheus, Grafana and Sentry are not deployed there yet.</p>
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">01</span>
-                        <h2>Observability Stack</h2>
+                        <h2>What exists today</h2>
                     </div>
-                    <div class="mermaid-wrapper">
-                        <pre class="mermaid">
-graph LR
-    API(["Go API"]) --> Sentry["☁️ Sentry<br/><i>Crash reports</i>"]
-    API --> Prom["📊 Prometheus<br/><i>Metrics scraping</i>"]
-    API --> Logs["📝 Structured Logs<br/><i>JSON to stdout</i>"]
-    Prom --> Grafana["📈 Grafana<br/><i>Dashboards + Alerts</i>"]
-                        </pre>
-                    </div>
+                    <p>The API is instrumented for three questions: is it up, how well is it working, and what broke. Instrumentation lives in the code; whether a collector is attached depends on the environment.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Layer</th>
-                                <th>Tool</th>
-                                <th>Why</th>
-                            </tr>
+                            <tr><th>Layer</th><th>Tool</th><th>State</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Crashes / Panics</td>
-                                <td>Sentry (cloud)</td>
-                                <td>Instant alerts, stack traces, breadcrumbs</td>
-                            </tr>
-                            <tr>
-                                <td>Metrics / SLOs</td>
-                                <td>Prometheus + Grafana</td>
-                                <td>Request rate, latency percentiles, error rate</td>
-                            </tr>
-                            <tr>
-                                <td>Request tracing</td>
-                                <td>Structured JSON logs</td>
-                                <td>Per-request context via X-Request-ID</td>
-                            </tr>
+                            <tr><td>Health</td><td><code>GET /health</code>, <code>GET /api/health</code></td><td>Implemented. Used by the container healthcheck, the deploy workflow and the smoke test.</td></tr>
+                            <tr><td>Metrics</td><td>Prometheus text endpoint <code>GET /metrics</code></td><td>Implemented in the API. No Prometheus or Grafana is deployed or configured in this repository or on staging.</td></tr>
+                            <tr><td>Error tracking</td><td>Sentry (cloud)</td><td>Implemented, off unless <code>VOLO_SENTRY_DSN</code> is set. Not configured on staging yet.</td></tr>
+                            <tr><td>Logging</td><td>Go <code>log/slog</code>, JSON on stdout</td><td>Implemented; one line per request.</td></tr>
+                            <tr><td>Synthetic monitoring</td><td><code>staging-monitor.yml</code> (GitHub Actions)</td><td>Runs the smoke test against staging every 15 minutes; GitHub emails the person who last edited the schedule when a run fails. See Operations.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -393,219 +371,107 @@ graph LR
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">02</span>
-                        <h2>Sentry Integration</h2>
+                        <h2>Sentry</h2>
                     </div>
-                    <p>Sentry captures unhandled panics and reported errors. The middleware catches panics, sends to Sentry, then returns a 500 response.</p>
-                    <p>What Sentry receives:</p>
+                    <p>Initialised at startup by <code>InitSentry</code>. With an empty DSN it logs that tracking is disabled and nothing else happens. When enabled it uses the environment from <code>VOLO_ENVIRONMENT</code>, release <code>volo-api@0.1.0</code>, and traces 20% of requests.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Data</th>
-                                <th>Source</th>
-                            </tr>
+                            <tr><th>Event</th><th>How it is captured</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Stack trace</td>
-                                <td>Panic recovery middleware</td>
-                            </tr>
-                            <tr>
-                                <td>Request ID</td>
-                                <td>X-Request-ID header</td>
-                            </tr>
-                            <tr>
-                                <td>User ID</td>
-                                <td>JWT claims (if authenticated)</td>
-                            </tr>
-                            <tr>
-                                <td>HTTP method + path</td>
-                                <td>Request context</td>
-                            </tr>
-                            <tr>
-                                <td>Error chain</td>
-                                <td>Wrapped error string</td>
-                            </tr>
-                            <tr>
-                                <td>Environment</td>
-                                <td>APP_ENV (dev/staging/prod)</td>
-                            </tr>
+                            <tr><td>Panics</td><td><code>SentryMiddleware</code> (re-panics) then <code>Recoverer</code>, which logs the stack and answers a JSON 500 (<code>INTERNAL_ERROR</code>)</td></tr>
+                            <tr><td>Server errors (5xx)</td><td>Every <code>respondError</code> with status 500 or above is logged with its error chain and sent to Sentry with the error code as a tag</td></tr>
+                            <tr><td>Background email failures</td><td>Reset and verification email send errors are captured explicitly</td></tr>
                         </tbody>
                     </table>
+                    <pre><span class="cm"># environment (never commit real values)</span>
+VOLO_SENTRY_DSN=https://&lt;key&gt;@&lt;org&gt;.ingest.sentry.io/&lt;project&gt;
+VOLO_ENVIRONMENT=staging   <span class="cm"># production enforces the JWT secret check</span></pre>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">03</span>
-                        <h2>Prometheus Metrics</h2>
+                        <h2>Prometheus metrics</h2>
                     </div>
-                    <p>Exposed at <code>/metrics</code> (internal, not public). Scraped by Prometheus every 15s.</p>
+                    <p><code>GET /metrics</code> is served by the API itself on its normal port with no authentication. If the API is reachable from the internet, block or restrict that path at the reverse proxy. A scraper would simply poll it.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Metric</th>
-                                <th>Type</th>
-                                <th>Labels</th>
-                            </tr>
+                            <tr><th>Metric</th><th>Type</th><th>Labels</th><th>Meaning</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>http_requests_total</td>
-                                <td>Counter</td>
-                                <td>method, path, status</td>
-                            </tr>
-                            <tr>
-                                <td>http_request_duration_seconds</td>
-                                <td>Histogram</td>
-                                <td>method, path</td>
-                            </tr>
-                            <tr>
-                                <td>intent_parse_duration_seconds</td>
-                                <td>Histogram</td>
-                                <td>parser (rule/ml)</td>
-                            </tr>
-                            <tr>
-                                <td>intent_confidence</td>
-                                <td>Histogram</td>
-                                <td>action</td>
-                            </tr>
-                            <tr>
-                                <td>active_sessions</td>
-                                <td>Gauge</td>
-                                <td>—</td>
-                            </tr>
-                            <tr>
-                                <td>rate_limit_hits_total</td>
-                                <td>Counter</td>
-                                <td>—</td>
-                            </tr>
+                            <tr><td><code>volo_http_requests_total</code></td><td>Counter</td><td>method, path, status</td><td>All requests. The <code>path</code> label is truncated to its first 20 characters to limit cardinality, so long paths share a label.</td></tr>
+                            <tr><td><code>volo_http_request_duration_seconds</code></td><td>Histogram</td><td>method, path</td><td>Latency, buckets from 5 ms to 5 s</td></tr>
+                            <tr><td><code>volo_commands_processed_total</code></td><td>Counter</td><td>action</td><td>Parsed commands by action</td></tr>
+                            <tr><td><code>volo_auth_registrations_total</code></td><td>Counter</td><td>none</td><td>Device registrations</td></tr>
+                            <tr><td><code>volo_rate_limit_hits_total</code></td><td>Counter</td><td>none</td><td>Requests rejected with 429</td></tr>
+                            <tr><td><code>volo_ollama_requests_total</code></td><td>Counter</td><td>status</td><td>Chat calls to Ollama (success / error)</td></tr>
                         </tbody>
                     </table>
+                    <p>Go runtime and process metrics are also exposed by the default Prometheus registry. Suggested alerts when a collector is attached: health check failing for more than a minute, 5xx rate above 5% for 5 minutes, p95 latency above 2 s, a spike in <code>volo_rate_limit_hits_total</code>.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">04</span>
-                        <h2>Input Validation</h2>
+                        <h2>Input validation</h2>
                     </div>
-                    <p>All input is validated at the handler layer before reaching services. Returns 400 with specific error codes.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Field</th>
-                                <th>Constraint</th>
-                                <th>Error Code</th>
-                            </tr>
+                            <tr><th>Field</th><th>Constraint</th><th>Error code</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>transcript</td>
-                                <td>1–500 chars, required</td>
-                                <td>VALIDATION_FAILED</td>
-                            </tr>
-                            <tr>
-                                <td>email</td>
-                                <td>Valid email format</td>
-                                <td>VALIDATION_FAILED</td>
-                            </tr>
-                            <tr>
-                                <td>password</td>
-                                <td>8–128 chars</td>
-                                <td>VALIDATION_FAILED</td>
-                            </tr>
-                            <tr>
-                                <td>device_id</td>
-                                <td>1–255 chars, required</td>
-                                <td>VALIDATION_FAILED</td>
-                            </tr>
-                            <tr>
-                                <td>settings</td>
-                                <td>Valid JSON, max 10KB</td>
-                                <td>VALIDATION_FAILED</td>
-                            </tr>
+                            <tr><td>Request body</td><td>Max 10 KB (checked on <code>Content-Length</code> and again with a size-limited reader)</td><td><code>BODY_TOO_LARGE</code> (413)</td></tr>
+                            <tr><td>Transcript</td><td>1 to 500 characters, not whitespace-only</td><td><code>EMPTY_TRANSCRIPT</code>, <code>TRANSCRIPT_TOO_LONG</code></td></tr>
+                            <tr><td>Chat message</td><td>1 to 2000 characters</td><td><code>EMPTY_MESSAGE</code>, <code>MESSAGE_TOO_LONG</code></td></tr>
+                            <tr><td>Email</td><td>Contains <code>@</code> and <code>.</code>, max 255 characters</td><td><code>MISSING_EMAIL</code>, <code>INVALID_EMAIL</code>, <code>EMAIL_TOO_LONG</code></td></tr>
+                            <tr><td>Password</td><td>8 to 128 characters</td><td><code>WEAK_PASSWORD</code>, <code>PASSWORD_TOO_LONG</code></td></tr>
+                            <tr><td>Device name</td><td>Max 100 characters</td><td><code>DEVICE_NAME_TOO_LONG</code></td></tr>
                         </tbody>
                     </table>
+                    <p>The body-size middleware is global; field validators run in the handlers. Settings values are not validated.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">05</span>
-                        <h2>Structured Logging</h2>
+                        <h2>Structured logging</h2>
                     </div>
-                    <p>Every request logs a JSON line to stdout. Includes timing, user context, and error chains.</p>
+                    <p>Every request produces one JSON line at info (2xx/3xx), warn (4xx) or error (5xx). <code>VOLO_LOG_LEVEL=debug</code> adds debug lines such as model overrides.</p>
                     <pre>{
-  <span class="str">"level"</span>: <span class="str">"info"</span>,
-  <span class="str">"ts"</span>: <span class="str">"2025-01-15T08:35:12Z"</span>,
-  <span class="str">"request_id"</span>: <span class="str">"req-abc123"</span>,
+  <span class="str">"level"</span>: <span class="str">"INFO"</span>,
+  <span class="str">"msg"</span>: <span class="str">"request"</span>,
+  <span class="str">"request_id"</span>: <span class="str">"&lt;uuid&gt;"</span>,
   <span class="str">"method"</span>: <span class="str">"POST"</span>,
   <span class="str">"path"</span>: <span class="str">"/api/v1/command"</span>,
-  <span class="str">"status"</span>: <span class="kw">200</span>,
-  <span class="str">"duration_ms"</span>: <span class="kw">3.2</span>,
-  <span class="str">"user_id"</span>: <span class="str">"550e8400-..."</span>,
-  <span class="str">"parser"</span>: <span class="str">"rule"</span>,
-  <span class="str">"confidence"</span>: <span class="kw">0.92</span>
+  <span class="str">"status"</span>: 201,
+  <span class="str">"duration_ms"</span>: 12,
+  <span class="str">"ip"</span>: <span class="str">"&lt;client address&gt;"</span>
 }</pre>
+                    <p>The request id is also returned in the <code>X-Request-ID</code> header (exposed to browsers through CORS). Behind a proxy the address comes from the real-IP middleware.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">06</span>
-                        <h2>Failure Scenarios</h2>
-                    </div>
-
-                    <h3>API Crashes (Panic)</h3>
-                    <p>Recoverer middleware catches the panic → sends to Sentry with full stack trace → returns 500 JSON response → logs error. The server stays running.</p>
-
-                    <h3>Ollama Down</h3>
-                    <p>Chat endpoint returns 503 "AI service temporarily unavailable". Health endpoint reports <code>"ollama": "unhealthy"</code>. Grafana fires a warning alert. Core voice commands still work (they don't use Ollama).</p>
-
-                    <h3>Brute-Force Login</h3>
-                    <p>Rate limiter (60 req/min per user, sliding window in Redis) blocks the request → returns 429 → audit log records the attempt with IP → if sustained, IP-based blocking kicks in.</p>
-                </div>
-
-                <div class="section">
-                    <div class="section-header">
-                        <span class="section-num">07</span>
-                        <h2>Grafana Alerts</h2>
+                        <h2>Failure scenarios</h2>
                     </div>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Alert</th>
-                                <th>Condition</th>
-                                <th>Severity</th>
-                            </tr>
+                            <tr><th>Scenario</th><th>What happens</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>High error rate</td>
-                                <td>&gt;5% of requests return 5xx for 5 min</td>
-                                <td>Critical</td>
-                            </tr>
-                            <tr>
-                                <td>Slow responses</td>
-                                <td>p95 latency &gt; 500ms for 5 min</td>
-                                <td>Warning</td>
-                            </tr>
-                            <tr>
-                                <td>Ollama unhealthy</td>
-                                <td>Health check reports unhealthy for 2 min</td>
-                                <td>Warning</td>
-                            </tr>
-                            <tr>
-                                <td>Disk space low</td>
-                                <td>&lt;20% free on /opt/volo</td>
-                                <td>Warning</td>
-                            </tr>
-                            <tr>
-                                <td>Rate limit spike</td>
-                                <td>&gt;100 rate-limited requests in 1 min</td>
-                                <td>Info</td>
-                            </tr>
+                            <tr><td>A handler panics</td><td>Sentry captures it, the recoverer logs the stack and returns a JSON 500, the request counter records a 5xx</td></tr>
+                            <tr><td>Redis is down</td><td>The rate limiter fails open (requests are allowed); token validation falls back to the sessions table; startup, however, fails if Redis cannot be pinged</td></tr>
+                            <tr><td>The ONNX model is missing or fails to load</td><td>The API logs it at startup and keeps working on rules only; the deploy workflow refuses to ship an image without the model</td></tr>
+                            <tr><td>Ollama is unreachable</td><td><code>/chat</code> answers 500 <code>CHAT_FAILED</code>; commands are unaffected</td></tr>
+                            <tr><td>A migration fails</td><td>The process exits, the container healthcheck fails and the previous image can be redeployed</td></tr>
+                            <tr><td>Staging stops answering</td><td>The next 15-minute smoke run fails and GitHub notifies by email</td></tr>
                         </tbody>
                     </table>
                 </div>
-
                 <a href="../index.html" class="back-link">← Back to docs</a>
+
             </div>
         </div>
     </div>
