@@ -874,7 +874,7 @@
                     </ul>
 
                     <h3>Tradeoff</h3>
-                    <p>The first use downloads about 42 MB of model files from Hugging Face once. The installer is roughly 60 MB larger (unpacked, the Windows x64 <code>onnxruntime</code> runtime is about 47 MB, plus 20 MB for the image library transformers.js imports). <code>tiny.en</code> is English only, the smallest Whisper model, and CPU speed varies. Recordings are limited to 60 s.</p>
+                    <p>The first use downloads about 42 MB of model files from Hugging Face once. The installer grew by about 15 MB (82.4 MB to 97.7 MB as measured on the CI build); unpacked on disk the Windows x64 <code>onnxruntime</code> runtime is about 47 MB, plus 20 MB for the image library transformers.js imports. <code>tiny.en</code> is English only, the smallest Whisper model, and CPU speed varies. Recordings are limited to 60 s.</p>
 
                     <h3>Status</h3>
                     <p>The packaged app transcribes a synthesized spoken question exactly under Electron's own Node. A real microphone in the running app and the installed NSIS build have not been verified.</p>
