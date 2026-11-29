@@ -400,14 +400,15 @@
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">API</div>
-                <a href="../api/architecture.html" class="sidebar-link">Architecture</a>
-                <a href="../api/reference.html" class="sidebar-link">Endpoints</a>
-                <a href="../api/database.html" class="sidebar-link">Database Schema</a>
-                <a href="../api/auth.html" class="sidebar-link">Authentication</a>
-                <a href="../api/intent-parser.html" class="sidebar-link">Intent Parser</a>
-                <a href="../api/testing.html" class="sidebar-link active">Testing</a>
-                <a href="../api/deployment.html" class="sidebar-link">Deployment</a>
-                <a href="../api/observability.html" class="sidebar-link">Observability</a>
+                <a href="architecture.html" class="sidebar-link">Architecture</a>
+                <a href="reference.html" class="sidebar-link">Endpoints</a>
+                <a href="database.html" class="sidebar-link">Database Schema</a>
+                <a href="auth.html" class="sidebar-link">Authentication</a>
+                <a href="intent-parser.html" class="sidebar-link">Intent Parser</a>
+                <a href="testing.html" class="sidebar-link active">Testing</a>
+                <a href="deployment.html" class="sidebar-link">Deployment</a>
+                <a href="observability.html" class="sidebar-link">Observability</a>
+                <a href="operations.html" class="sidebar-link">Operations</a>
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Clients</div>
@@ -425,247 +426,144 @@
                 <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
             </div>
             <div class="content">
-
                 <div class="eyebrow">Quality Assurance</div>
-                <h1>API Testing</h1>
-                <p class="subtitle">Two-tier test strategy — fast unit tests for logic, integration tests with real Postgres containers for data access. 57 tests total, zero mocks for DB queries.</p>
-
+                <h1>Testing</h1>
+                <p class="subtitle">Unit tests for logic, testcontainers integration tests for SQL and migrations, CI on every pull request, plus smoke and load tools that exercise a deployed API.</p>
                 <div class="stat-row">
-                    <div class="stat-box">
-                        <div class="stat-num">46</div>
-                        <div class="stat-label">Unit Tests</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-num">11</div>
-                        <div class="stat-label">Integration Tests</div>
-                    </div>
-                    <div class="stat-box">
-                        <div class="stat-num" style="color:var(--green);">2</div>
-                        <div class="stat-label">Test Tiers</div>
-                    </div>
+                    <div class="stat-box"><div class="stat-num">188</div><div class="stat-label">Go test functions</div></div>
+                    <div class="stat-box"><div class="stat-num">75</div><div class="stat-label">Extension tests</div></div>
+                    <div class="stat-box"><div class="stat-num">67</div><div class="stat-label">Desktop tests</div></div>
+                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">3</div><div class="stat-label">Smoke / load / ONNX tools</div></div>
                 </div>
 
-                <!-- Section 1: Running Tests -->
                 <section>
-                    <div class="sec-head">
-                        <span class="num">01</span>
-                        <h2>Running Tests</h2>
+                    <div class="sec-head"><span class="num">01</span>
+                        <h2>Running the tests</h2>
                     </div>
-                    <p class="sec-intro">Unit tests run instantly. Integration tests require Docker for ephemeral Postgres containers.</p>
+                    <p class="sec-intro">Short mode skips everything that needs Docker. A full run starts ephemeral Postgres containers through testcontainers, so Docker must be running.</p>
+                    <pre><code><span class="cm"># API: fast tests only (no Docker)</span>
+cd volo-api &amp;&amp; go test -short ./...
 
-                    <pre><code><span class="cm"># Unit tests only (fast, no Docker)</span>
-go test -short ./...
+<span class="cm"># API: everything, as CI does (race detector, real Postgres)</span>
+go test -race -count=1 ./...
 
-<span class="cm"># All tests (needs Docker running)</span>
-go test ./...
+<span class="cm"># API: also run the real ONNX model tests (needs cgo + libonnxruntime)</span>
+VOLO_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so CGO_ENABLED=1 go test -tags onnx -run ONNX ./internal/intent
 
-<span class="cm"># Verbose output</span>
-go test -v ./...
-
-<span class="cm"># Single package</span>
-go test -v ./internal/intent/...</code></pre>
+<span class="cm"># Extension and desktop</span>
+cd volo-extension &amp;&amp; npm test
+cd volo-desktop &amp;&amp; npm test</code></pre>
                 </section>
 
-                <!-- Section 2: Unit Tests -->
                 <section>
-                    <div class="sec-head">
-                        <span class="num">02</span>
-                        <h2>Unit Tests (46 tests)</h2>
+                    <div class="sec-head"><span class="num">02</span>
+                        <h2>API test inventory</h2>
                     </div>
-                    <p class="sec-intro">Pure logic tests — no network, no DB, no Docker. Sub-second execution.</p>
-
-                    <h3>Intent Parser (28 tests)</h3>
+                    <p class="sec-intro">Counts are top-level <code>Test</code> functions per package (table-driven subtests are not counted separately).</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Category</th>
-                                <th>Tests</th>
-                                <th>What's verified</th>
-                            </tr>
+                            <tr><th>Package</th><th>Tests</th><th>What it covers</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Search</td>
-                                <td>5</td>
-                                <td>search, search for, look up, find, fallback</td>
-                            </tr>
-                            <tr>
-                                <td>Navigate</td>
-                                <td>7</td>
-                                <td>open site, go to, goto, fuzzy matching, raw URLs</td>
-                            </tr>
-                            <tr>
-                                <td>Open + search</td>
-                                <td>3</td>
-                                <td>youtube, spotify, github</td>
-                            </tr>
-                            <tr>
-                                <td>Open + play</td>
-                                <td>2</td>
-                                <td>youtube play, spotify play</td>
-                            </tr>
-                            <tr>
-                                <td>Browser control</td>
-                                <td>10</td>
-                                <td>back, forward, close tab, new tab, scroll</td>
-                            </tr>
-                            <tr>
-                                <td>Case insensitivity</td>
-                                <td>2</td>
-                                <td>uppercase, mixed case</td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    <h3>Middleware (15 tests)</h3>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Middleware</th>
-                                <th>Tests</th>
-                                <th>What's verified</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Request ID</td>
-                                <td>3</td>
-                                <td>Sets header, unique per request, missing context fallback</td>
-                            </tr>
-                            <tr>
-                                <td>CORS</td>
-                                <td>5</td>
-                                <td>Wildcard, specific origin, reject unknown, preflight 204, headers</td>
-                            </tr>
-                            <tr>
-                                <td>Auth</td>
-                                <td>5</td>
-                                <td>Valid token, missing header, invalid format, invalid token, missing context</td>
-                            </tr>
-                            <tr>
-                                <td>Recoverer</td>
-                                <td>2</td>
-                                <td>Catches panic → 500 JSON, passes through normally</td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    <h3>Handler (4 tests)</h3>
-                    <p>Health endpoint returns 200, error response format, JSON decoding, invalid JSON handling.</p>
-
-                    <h3>Config (4 tests)</h3>
-                    <p>Defaults load correctly, env vars override, wildcard CORS, multiple origins.</p>
-                </section>
-
-                <!-- Section 3: Integration Tests -->
-                <section>
-                    <div class="sec-head">
-                        <span class="num">03</span>
-                        <h2>Integration Tests (11 tests)</h2>
-                    </div>
-                    <p class="sec-intro">Uses <code>testcontainers-go</code> — spins up ephemeral Postgres containers per test. Zero state leaks.</p>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Repository</th>
-                                <th>Tests</th>
-                                <th>What's verified</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>User</td>
-                                <td>3</td>
-                                <td>Create + get by ID/email, credentials, devices with soft delete</td>
-                            </tr>
-                            <tr>
-                                <td>Command</td>
-                                <td>2</td>
-                                <td>Paginated retrieval, ordering, delete all</td>
-                            </tr>
-                            <tr>
-                                <td>Session</td>
-                                <td>4</td>
-                                <td>Create, revoke, revoke all, expired not returned</td>
-                            </tr>
-                            <tr>
-                                <td>Audit</td>
-                                <td>2</td>
-                                <td>Success/error logs with metadata, logs without user</td>
-                            </tr>
+                            <tr><td><code>internal/intent</code></td><td>37</td><td>Rule parser (search, navigate, open+search, open+play, browser control, edge cases, concurrency), hybrid policy, WordPiece tokenizer parity; 3 of them are real-model tests that only compile with <code>-tags onnx</code></td></tr>
+                            <tr><td><code>internal/handler</code></td><td>37</td><td>Auth routes and error codes, command and history handlers, chat, health</td></tr>
+                            <tr><td><code>internal/middleware</code></td><td>35</td><td>Request ID, CORS, auth, rate limit, recoverer, input validation boundaries</td></tr>
+                            <tr><td><code>internal/service</code></td><td>26</td><td>Auth service, chat, command service, suggestions scoring and decay, email</td></tr>
+                            <tr><td><code>internal/migrate</code></td><td>14</td><td>Runner with a fake store (ordering, baseline adoption, failure, locking, file naming) plus integration tests on real Postgres (empty DB, adopted hand-built DB, concurrent runners)</td></tr>
+                            <tr><td><code>internal/repository</code></td><td>12</td><td>Users, commands, sessions, settings, audit logs against a real Postgres (integration)</td></tr>
+                            <tr><td><code>internal/config</code>, <code>internal/model</code></td><td>10</td><td>Env defaults and aliases, wildcard/multi CORS origins, JSON shape, hashes never serialized</td></tr>
+                            <tr><td><code>internal/purge</code></td><td>2</td><td>Erases only accounts past retention, de-identifies audit logs, skips when another instance holds the lock (integration)</td></tr>
+                            <tr><td><code>cmd/smoke</code>, <code>cmd/loadtest</code></td><td>15</td><td>The two operational tools, tested against fake servers</td></tr>
                         </tbody>
                     </table>
                 </section>
 
-                <!-- Section 4: Test Infrastructure -->
                 <section>
-                    <div class="sec-head">
-                        <span class="num">04</span>
-                        <h2>Test Infrastructure</h2>
+                    <div class="sec-head"><span class="num">03</span>
+                        <h2>Test infrastructure</h2>
                     </div>
-                    <p class="sec-intro">Each integration test gets its own Postgres container. Fully isolated, auto-cleaned.</p>
-
-                    <pre><code><span class="cm">// testutil.SetupPostgres(t) does:</span>
-<span class="cm">// 1. Starts postgres:16-alpine container</span>
-<span class="cm">// 2. Runs 001_initial.sql migration</span>
-<span class="cm">// 3. Returns connection pool</span>
-<span class="cm">// 4. Registers cleanup (close pool + terminate container)</span>
-
-db := testutil.<span class="fn">SetupPostgres</span>(t)
-repo := <span class="fn">NewUserRepository</span>(db.Pool)
-<span class="cm">// ... test queries against real Postgres</span>
-<span class="cm">// Container destroyed automatically when test ends</span></code></pre>
+                    <p class="sec-intro">Integration tests never use a mocked database.</p>
+                    <pre><code><span class="cm">// testutil.SetupPostgres(t):</span>
+<span class="cm">// 1. starts postgres:16-alpine in a container</span>
+<span class="cm">// 2. applies ALL migrations with the same runner the API uses at startup</span>
+<span class="cm">// 3. returns a pool and registers cleanup</span>
+db := testutil.SetupPostgres(t)
+repo := NewUserRepository(db.Pool)</code></pre>
+                    <p>An earlier version applied only <code>001_initial.sql</code>, which hid a missing <code>users.settings</code> column until a fresh staging database answered 500 on <code>/settings</code>. That is why the helper now runs every migration, and why the smoke test round-trips settings.</p>
                 </section>
 
-                <!-- Section 5: What's NOT Tested -->
                 <section>
-                    <div class="sec-head">
-                        <span class="num">05</span>
-                        <h2>What's NOT Tested</h2>
+                    <div class="sec-head"><span class="num">04</span>
+                        <h2>Continuous integration</h2>
                     </div>
-                    <p class="sec-intro">Known gaps and how to fill them.</p>
-
+                    <p class="sec-intro"><code>.github/workflows/ci.yml</code> runs on every pull request and every push to <code>main</code>. Nothing in it deploys.</p>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Area</th>
-                                <th>Why</th>
-                                <th>How to test</th>
-                            </tr>
+                            <tr><th>Job</th><th>Runs</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Service layer (auth flow)</td>
-                                <td>Needs mocked repos</td>
-                                <td>Add service_test.go with mock interfaces</td>
-                            </tr>
-                            <tr>
-                                <td>Rate limiting</td>
-                                <td>Needs Redis container</td>
-                                <td>Add Redis testcontainer</td>
-                            </tr>
-                            <tr>
-                                <td>Full HTTP integration</td>
-                                <td>Needs running server</td>
-                                <td>httptest.Server + real DB</td>
-                            </tr>
-                            <tr>
-                                <td>Google OAuth</td>
-                                <td>Needs Google API</td>
-                                <td>Mock HTTP client</td>
-                            </tr>
+                            <tr><td>API</td><td><code>go build</code>, <code>go vet</code>, <code>go test -race -count=1 ./...</code> with Docker available (so the Postgres integration tests run), and <code>go vet -tags onnx</code> to prove the real ONNX code still compiles</td></tr>
+                            <tr><td>API Docker image</td><td>Builds the image for linux/arm64 on a native ARM runner (the OracleHost architecture), without pushing</td></tr>
+                            <tr><td>Extension</td><td><code>tsc --noEmit</code>, <code>vitest</code>, build; checks that <code>build:release</code> fails without <code>VITE_API_URL</code> and that a staging build carries the staging key</td></tr>
+                            <tr><td>Desktop</td><td><code>tsc --noEmit</code>, <code>vitest</code>, <code>electron-vite build</code>; checks that <code>build:staging</code> fails without <code>VITE_API_URL</code></td></tr>
+                            <tr><td>Landing</td><td>Production build</td></tr>
+                        </tbody>
+                    </table>
+                    <p>The deploy workflow repeats <code>go vet</code> and the race tests before it builds an image, and runs the smoke test afterwards (see Deployment).</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">05</span>
+                        <h2>Smoke and load tools</h2>
+                    </div>
+                    <p class="sec-intro">Two Go programs in <code>volo-api/cmd</code> test a <em>running</em> API rather than the code.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Tool</th><th>What it does</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>cmd/smoke</code></td><td>Post-deploy check. Waits for <code>/api/health</code>, checks CORS (an allowed origin is accepted, an unknown one is not, wildcard fails), registers a device, expects 401 without or with a bad token, sends a real command (expects <code>open-and-play</code>), reads it back from history, clears history, round-trips settings and fetches suggestions. Exit code 1 on any failure. Used by the deploy workflow and by the scheduled staging monitor.</td></tr>
+                            <tr><td><code>cmd/loadtest</code></td><td>Simulates concurrent users: each registers an anonymous device and sends commands in a loop. Reports throughput, p50/p95/p99 and a status breakdown. Fails when network errors plus 5xx exceed <code>-max-error-rate</code> (default 1%) or p95 exceeds <code>-max-p95</code> (default 500 ms). 429 responses are reported but not counted as errors. Results on staging: see Operations.</td></tr>
+                        </tbody>
+                    </table>
+                    <pre><span class="cm"># smoke test (placeholders)</span>
+go run ./cmd/smoke -url https://api.example.com -origin chrome-extension://&lt;extension-id&gt; -wait 90s
+
+<span class="cm"># load test</span>
+go run ./cmd/loadtest -url https://api.example.com -users 100 -duration 60s</pre>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">06</span>
+                        <h2>Model evaluation</h2>
+                    </div>
+                    <p class="sec-intro">Model quality is measured separately from code correctness.</p>
+                    <p><code>python volo-model/scripts/eval_api.py https://&lt;api&gt;</code> sends 100 hand-written phrasings (<code>data/heldout_eval.json</code>) through a running API and scores the returned action. Results (rules 27%, model alone 71%, deployed hybrid 52%) are on the Intent Parser page.</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">07</span>
+                        <h2>What is not tested</h2>
+                    </div>
+                    <p class="sec-intro">Gaps to be aware of.</p>
+                    <table>
+                        <thead>
+                            <tr><th>Area</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Email delivery (Resend) and Google OAuth</td><td>No tests against the real providers; neither flow has been run end to end against them (Google is not configured on staging)</td></tr>
+                            <tr><td>Rate limiter against a real Redis</td><td>The 3 rate-limit tests only check constants and key format; the limiter has no automated test against Redis. Its 429 behaviour was verified by the stress run on staging</td></tr>
+                            <tr><td>Extension and desktop against the staging API</td><td>The API side is verified by the smoke test; the packaged extension and installer have not been exercised by a person end to end</td></tr>
+                            <tr><td>Desktop installer on a clean Windows machine</td><td>Not yet done (optional-AI page, Ollama download, uninstall)</td></tr>
+                            <tr><td>Token revocation after logout-all, password reset and account deletion</td><td>Revokes database sessions; the Redis cache gap is documented on the Authentication page and not covered by a test</td></tr>
                         </tbody>
                     </table>
                 </section>
-
-
 
             </div>
-
         </div>
     </div>
-    </div>
+
     <script type="module">
         import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
         mermaid.initialize({ startOnLoad: true, theme: 'dark' });
