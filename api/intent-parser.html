@@ -351,12 +351,12 @@
                         <pre class="mermaid">
 graph TD
     T(["Transcript"]) --> RP["Rule-based parser<br/><i>regex + site map</i>"]
-    RP --> CK{"Confidence<br/>>= 0.80?"}
+    RP --> CK{"Confidence at least<br/>0.80?"}
     CK -->|"yes"| EXEC(["Return rules result<br/><i>action, target, query, URL</i>"])
     CK -->|"no"| LD{"Model loaded?"}
     LD -->|"no"| EXEC2(["Return rules result<br/><i>(fallback search, 0.60)</i>"])
     LD -->|"yes"| ML["DistilBERT ONNX<br/><i>intent + confidence</i>"]
-    ML --> CMP{"Model conf ><br/>rules conf?"}
+    ML --> CMP{"Model more confident<br/>than the rules?"}
     CMP -->|"yes"| MLR(["Return model result<br/><i>action + confidence only</i>"])
     CMP -->|"no"| EXEC2
                         </pre>
