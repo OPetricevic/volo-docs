@@ -172,34 +172,65 @@ tr:last-child td { border-bottom: 0; }
 .method.put { color: #fcd34d; background: rgba(251, 191, 36, 0.12); }
 .method.delete, .delete { color: #fca5a5; background: rgba(248, 113, 113, 0.12); }
 
-/* ─── Phones: the pages hide the sidebar below 900px, which left no way to navigate.
-       Show it as a horizontally scrollable strip of links above the content instead. ─── */
+/* ─── Phones: the sidebar becomes a slide-in drawer opened by a hamburger button in the top bar
+       (volo-nav.js adds the button and the backdrop). ─── */
+.nav-toggle, .nav-backdrop { display: none; }
 @media (max-width: 900px) {
-    .layout { flex-direction: column; }
-    .sidebar {
-        display: flex;
-        position: sticky;
-        top: 0;
-        z-index: 60;
-        width: 100%;
-        height: auto;
-        align-items: center;
-        gap: 4px;
-        padding: 10px 12px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        white-space: nowrap;
-        border-right: 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .sidebar-logo { padding: 0 10px 0 0; flex: none; border-bottom: 0; margin: 0; }
-    .sidebar-logo .ver { display: none; }
-    .sidebar-section { display: flex; align-items: center; gap: 4px; padding: 0; margin: 0; flex: none; }
-    .sidebar-section-title { display: none; }
-    .sidebar-link { flex: none; padding: 6px 12px; margin: 0; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.06); font-size: 13px; }
-    .sidebar-link.active { box-shadow: none; border-color: rgba(14, 165, 233, 0.35); }
-    .topbar { top: 56px; }
+    .layout { display: block; }
     .main { margin-left: 0; }
+    .topbar { top: 0; padding: 0 14px; gap: 10px; }
+    .nav-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+        cursor: pointer;
+    }
+    .nav-toggle:hover { background: rgba(255, 255, 255, 0.1); }
+    .topbar-breadcrumb, .breadcrumb { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .topbar-right .tb-link span, .topbar-right .tb-btn span { display: none; }
+    .topbar-right .tb-link, .topbar-right .tb-btn { padding: 8px; }
+    .sidebar {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: min(300px, 84vw);
+        height: 100vh;
+        z-index: 90;
+        overflow-y: auto;
+        overflow-x: hidden;
+        white-space: normal;
+        padding: 20px 14px;
+        background: rgba(10, 10, 16, 0.97);
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        transform: translateX(-100%);
+        transition: transform .25s ease;
+        box-shadow: 0 0 60px rgba(0, 0, 0, 0.6);
+    }
+    .sidebar-link.active { box-shadow: inset 2px 0 0 var(--accent); }
+    table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .nav-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        background: rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .25s ease;
+    }
+    body.nav-open .sidebar { transform: translateX(0); }
+    body.nav-open .nav-backdrop { opacity: 1; pointer-events: auto; }
+    body.nav-open { overflow: hidden; }
 }
 
 /* Scrollbars */
