@@ -427,12 +427,12 @@
             <div class="content">
                 <div class="eyebrow">Machine Learning</div>
                 <h1>ML Pipeline</h1>
-                <p class="subtitle">DistilBERT fine-tuned for five-way intent classification and exported to ONNX for the Go API. It works end to end, but on unseen phrasings it is correct 71% of the time alone and 52% inside the deployed hybrid. Treat it as a prototype.</p>
+                <p class="subtitle">DistilBERT fine-tuned for five-way intent classification and exported to ONNX for the Go API. It works end to end, but on unseen phrasings it is correct 71% of the time alone and 71% inside the deployed hybrid, where the model decides the intent. Treat it as a prototype.</p>
                 <div class="stat-row">
                     <div class="stat-box"><div class="stat-num">5</div><div class="stat-label">Intent labels</div></div>
                     <div class="stat-box"><div class="stat-num">377</div><div class="stat-label">Training examples</div></div>
                     <div class="stat-box"><div class="stat-num" style="color:var(--green);">71%</div><div class="stat-label">Model alone, held-out</div></div>
-                    <div class="stat-box"><div class="stat-num" style="color:var(--yellow);">52%</div><div class="stat-label">Deployed hybrid, held-out</div></div>
+                    <div class="stat-box"><div class="stat-num" style="color:var(--green);">71%</div><div class="stat-label">Deployed hybrid, held-out</div></div>
                 </div>
 
                 <section>
@@ -447,10 +447,11 @@
                         <tbody>
                             <tr><td>Rule parser only</td><td>27%</td></tr>
                             <tr><td>ONNX model only</td><td><strong>71%</strong> (search 20/20, browser-control 18/20, navigate 12/20, open-and-play 14/20, open-and-search 7/20)</td></tr>
-                            <tr><td><strong>Deployed hybrid</strong> (rules first, model overrides only if more confident)</td><td><strong>52%</strong></td></tr>
+                            <tr><td>Previous hybrid policy (rules first, model overrides only if more confident)</td><td>52%</td></tr>
+                            <tr><td><strong>Deployed hybrid</strong> (model decides, rules only for browser-control)</td><td><strong>71%</strong> (71/100; search 20/20, browser-control 18/20, open-and-play 14/20, navigate 12/20, open-and-search 7/20)</td></tr>
                         </tbody>
                     </table>
-                    <p><strong>Known limitation.</strong> The model is under-confident (a correct &quot;close tab&quot; scores about 0.50), so it rarely beats the rules' default 0.60 and its correct answers are thrown away. When the rules claim 0.80 or more they are wrong 10 times out of 18. And a model verdict contains only an intent, no site or query, so it cannot simply replace the rules. The model is a prototype, not production-grade. It improves nothing the browser extension does today, because the extension executes commands with its own local rules (see Intent Parser).</p>
+                    <p><strong>Known limitation.</strong> The model itself is right 71% of the time on unseen phrasing, and the deployed hybrid now matches it because the model decides the intent (rules only win for exact browser-control commands). Remaining errors are model mistakes, mostly open-and-search, navigate and open-and-play predicted as search. A model-decided intent carries no site, query or URL, since entity extraction for it is not built yet. The previous rules-first policy scored 52% and is replaced. The model is a prototype, not production-grade. It improves nothing the browser extension does today, because the extension executes commands with its own local rules (see Intent Parser).</p>
                 </section>
 
                 <section>
@@ -541,7 +542,7 @@ cp models/volo-intent-quantized.onnx ../volo-api/models/intent.onnx</code></pre>
                     <ul>
                         <li>Collect real, opt-in transcripts and retrain on more varied data with more epochs</li>
                         <li>Add entity extraction (site and query) so a model-decided intent can build a URL</li>
-                        <li>Then change the hybrid policy (the model currently loses to the rules' default confidence) and re-run the held-out evaluation</li>
+                        <li>Re-run the held-out evaluation after each retrain (the hybrid policy is already model-first since 2026-11-29)</li>
                     </ul>
                 </section>
 

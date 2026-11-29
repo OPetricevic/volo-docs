@@ -395,7 +395,7 @@
 
                 <div class="decision-section">
                     <h3>Decision</h3>
-                    <p>Use a rule-based parser as the fast path (~1ms), fall back to DistilBERT ONNX (~8ms) when confidence &lt; 0.80.</p>
+                    <p>Use a rule-based parser as the fast path (~1ms), fall back to DistilBERT ONNX (~8ms) when confidence &lt; 0.80. This was the original decision; it was replaced on 2026-11-29 (see the update below).</p>
 
                     <h3>Why</h3>
                     <ul>
@@ -413,7 +413,7 @@
                     </ul>
 
                     <h3>Update (0.1.0, 2026-11-29)</h3>
-                    <p>Measured on 100 unseen, hand-written phrasings: rules only 27%, ONNX model only 71%, deployed hybrid 52%. The hybrid loses to the model alone because the model is under-confident (it rarely exceeds the rules' default 0.60 confidence) and because a model verdict carries only an intent, not a site or query. The policy needs revisiting after retraining on more varied data; the extension also still executes with its own local rules. The decision stands as an architecture, but its quality claims were not met. See <a href="api/intent-parser.html" style="color:var(--accent);">Intent Parser</a>.</p>
+                    <p>Measured on 100 unseen, hand-written phrasings: rules only 27%, ONNX model only 71%, and the hybrid built on the original decision (rules first, model only if more confident) 52%. It lost to the model alone because the model is under-confident (correct answers often score 0.3 to 0.7) and loose rules such as &quot;open X&quot; claimed 0.9 but were wrong more often than right. On 2026-11-29 the policy was changed to model-first: exact browser-control commands go to the rules and are final; otherwise the model's intent wins; when model and rules agree the rules' site, query and URL are kept; when they disagree the model's intent is returned without entities. Measured through the deployed staging API, the new policy scores 71% (71/100), equal to the model alone. Model-decided intents still carry no site or query, the extension still executes with its own local rules, and the next steps are more varied training data, retraining and entity extraction. The two-stage architecture stands, but the original quality claims were not met. See <a href="api/intent-parser.html" style="color:var(--accent);">Intent Parser</a>.</p>
                 </div>
 
                 <h2>2. DistilBERT (not GPT, not TinyBERT)</h2>

@@ -535,7 +535,7 @@
                     <div class="endpoint-card">
                         <span class="method post">POST</span>
                         <span class="path">/command</span>
-                        <p class="desc">Parse a voice transcript (1 to 500 characters), store it in the history and return the action. The parser is hybrid: rules first, ONNX model fallback (see Intent Parser). Body: <code>transcript</code>, optional <code>context.timestamp</code>. The <code>context.current_url</code> field still exists in the request model but is ignored and clients no longer send it.</p>
+                        <p class="desc">Parse a voice transcript (1 to 500 characters), store it in the history and return the action. The parser is hybrid: the ONNX model decides the intent, and the rules are final only for precise browser-control commands (see Intent Parser). Body: <code>transcript</code>, optional <code>context.timestamp</code>. The <code>context.current_url</code> field still exists in the request model but is ignored and clients no longer send it.</p>
                         <span class="auth-badge">Auth required</span>
                         <span class="auth-badge" style="margin-left:6px;">201 Created</span>
                     </div>

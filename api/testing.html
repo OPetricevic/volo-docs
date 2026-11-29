@@ -544,7 +544,7 @@ go run ./cmd/loadtest -url https://api.example.com -users 100 -duration 60s</pre
                         <h2>Model evaluation</h2>
                     </div>
                     <p class="sec-intro">Model quality is measured separately from code correctness.</p>
-                    <p><code>python volo-model/scripts/eval_api.py https://&lt;api&gt;</code> sends 100 hand-written phrasings (<code>data/heldout_eval.json</code>) through a running API and scores the returned action. Results (rules 27%, model alone 71%, deployed hybrid 52%) are on the Intent Parser page.</p>
+                    <p><code>python volo-model/scripts/eval_api.py https://&lt;api&gt;</code> sends 100 hand-written phrasings (<code>data/heldout_eval.json</code>) through a running API and scores the returned action. Results (rules 27%, model alone 71%, deployed hybrid 71%; the previous rules-first policy scored 52%) are on the Intent Parser page.</p>
                 </section>
 
                 <section>
