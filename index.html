@@ -337,6 +337,97 @@
             font-size: 12px;
         }
 
+        /* ─── Prose blocks (install, status) ─── */
+        .doc-section p {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.7;
+            margin-bottom: 12px;
+        }
+
+        .doc-section a.inline {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .doc-section a.inline:hover {
+            text-decoration: underline;
+        }
+
+        .doc-section code {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .doc-section ul {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0;
+        }
+
+        .doc-section ul li {
+            padding: 8px 0 8px 20px;
+            position: relative;
+            color: var(--text-muted);
+            font-size: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .doc-section ul li::before {
+            content: "—";
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+        }
+
+        .callout {
+            background: var(--sidebar-bg);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--yellow);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .callout strong {
+            color: var(--text);
+        }
+
+        .updated {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--text-dim);
+            margin: -20px 0 28px;
+        }
+
+        .doc-section table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 14px;
+        }
+
+        .doc-section th {
+            text-align: left;
+            padding: 10px 14px;
+            background: var(--sidebar-bg);
+            color: var(--text);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .doc-section td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 13px;
+            vertical-align: top;
+        }
+
         /* ─── Responsive ─── */
         @media (max-width: 900px) {
             .sidebar {
@@ -409,25 +500,26 @@
 
             <div class="content">
                 <h1>Volo Documentation</h1>
-                <p class="lead">Technical reference for the Volo voice assistant — a system that lets users control their browser with voice commands, learn their patterns, and chat with a local AI about browsing history.</p>
+                <p class="lead">Technical reference for Volo, a voice-first browser assistant: voice commands in a browser extension, a Go API that parses and records them, a desktop app with local AI chat, and an ONNX intent model. Version 0.1.0, pre-release.</p>
+                <p class="updated">Version 0.1.0 (pre-release) &middot; Last updated 2026-11-29</p>
 
                 <!-- Stats -->
                 <div class="stats">
                     <div class="stat-card">
-                        <div class="val accent">175+</div>
-                        <div class="lbl">Tests passing</div>
+                        <div class="val accent">330</div>
+                        <div class="lbl">Automated tests (Go + JS)</div>
                     </div>
                     <div class="stat-card">
-                        <div class="val">12</div>
-                        <div class="lbl">API endpoints</div>
+                        <div class="val">27</div>
+                        <div class="lbl">API endpoints (+ health, metrics)</div>
                     </div>
                     <div class="stat-card">
                         <div class="val">5</div>
                         <div class="lbl">Components</div>
                     </div>
                     <div class="stat-card">
-                        <div class="val green">~1ms</div>
-                        <div class="lbl">Intent parsing</div>
+                        <div class="val green">96ms</div>
+                        <div class="lbl">p95, 100 users on staging</div>
                     </div>
                 </div>
 
@@ -436,27 +528,52 @@
                     <div class="title">System Context</div>
                     <pre class="mermaid">
 graph TD
-    User(["👤 User<br/>Voice commands"])
+    User(["User<br/>Voice commands"])
     User --> Ext & Desktop
-
-    Ext["🌐 Browser Extension<br/><i>Chrome · Edge · Opera</i>"]
-    Desktop["🖥️ Desktop App<br/><i>Electron + Ollama</i>"]
-
-    Ext -->|"REST/JSON"| API
-    Desktop -->|"REST/JSON"| API
-    Desktop -.->|"local"| Ollama["🤖 Ollama<br/><i>Gemma 2B</i>"]
-
-    API["⚡ Go API<br/><i>Chi · JWT · Intent Parser</i>"]
+    Ext["Browser Extension<br/><i>Chrome, Edge, Opera</i>"]
+    Desktop["Desktop App<br/><i>Electron, Windows</i>"]
+    Ext -->|"HTTPS, JWT"| API
+    Desktop -->|"IPC proxy, HTTPS"| API
+    Desktop -.->|"local chat"| Ollama["Ollama<br/><i>Gemma 2B, optional</i>"]
+    API["Go API<br/><i>Chi, JWT, hybrid intent parser</i>"]
     API --> PG & Redis
-    API -.-> Google
-
+    API -.-> Model["ONNX intent model<br/><i>fallback classifier</i>"]
+    API -.-> Ext3["Sentry, Resend, Google<br/><i>optional, not configured on staging</i>"]
     PG[("PostgreSQL")]
     Redis[("Redis")]
-    Google["☁️ Google OAuth"]
-                </pre>
+                    </pre>
                 </div>
 
-                <!-- API -->
+                <div class="doc-section">
+                    <div class="doc-section-header">
+                        <h2>Install / Get started</h2>
+                        <span class="badge">Early staging builds</span>
+                    </div>
+                    <div class="callout"><strong>Early staging builds.</strong> Everything below talks to a small staging server, is unsigned or not yet in a store, and may change or be reset without notice. Do not rely on it yet.</div>
+                    <p>Start at the <a class="inline" href="https://volo-dev.petricevicsystems.com">staging landing page</a> or go straight to the <a class="inline" href="https://github.com/OPetricevic/volo/releases/tag/staging-0.1.0">staging-0.1.0 release on GitHub</a> (marked pre-release). It has two files:</p>
+                    <ul>
+                        <li><strong>Browser extension</strong> (<code>volo-extension-staging-0.1.0.zip</code>): unzip, open <code>chrome://extensions</code>, switch on Developer mode, click Load unpacked and pick the folder, then allow the microphone. It is not on the Chrome Web Store yet. See <a class="inline" href="extension/overview.html">Browser Extension</a>.</li>
+                        <li><strong>Windows desktop app</strong> (<code>Volo-Staging-Setup-0.1.0.exe</code>): an unsigned installer, so SmartScreen will warn. It installs next to any production Volo and never auto-updates. See <a class="inline" href="desktop/overview.html">Desktop App</a>.</li>
+                    </ul>
+                    <p>To run everything yourself from source, see the repository README (<code>make setup</code> starts Postgres, Redis and the API with Docker, and builds the extension).</p>
+                </div>
+
+                <div class="doc-section">
+                    <div class="doc-section-header">
+                        <h2>Status &amp; known limitations</h2>
+                        <span class="badge">Read before using</span>
+                    </div>
+                    <ul>
+                        <li><strong>Model quality is modest.</strong> On 100 unseen, hand-written phrasings the rule parser is right 27% of the time, the ONNX model alone 71%, and the deployed hybrid 52%. The browser extension acts on its own local rules, so the server model currently only affects what is recorded. Details on <a class="inline" href="api/intent-parser.html">Intent Parser</a> and <a class="inline" href="model/overview.html">ML Pipeline</a>.</li>
+                        <li><strong>No real accounts yet.</strong> Every client is an anonymous device. Email and Google sign-in exist in the API but no client uses them, and Google and email delivery are not configured on staging.</li>
+                        <li><strong>Desktop app: no voice input.</strong> "Hey Volo" works in the browser extension only. The desktop chat needs a local Ollama, which has not been tested end to end.</li>
+                        <li><strong>Windows installer is unsigned</strong> (no code-signing certificate), and has not been tested on a clean machine.</li>
+                        <li><strong>Extension is not on the Chrome Web Store yet.</strong> Listing material is ready; it needs a developer account and screenshots.</li>
+                        <li><strong>Staging only.</strong> Production is not deployed. Backups are on the same disk as the database (no off-site copy), and Prometheus, Grafana and Sentry are not attached.</li>
+                        <li><strong>Known code gaps</strong>, documented where relevant: sessions revoked by logout-all, password reset or account deletion can keep working until their Redis cache entry expires, and the macro list endpoint reports a limit of 3 while 10 is enforced.</li>
+                    </ul>
+                </div>
+
                 <div class="doc-section">
                     <div class="doc-section-header">
                         <h2>API</h2>
@@ -467,7 +584,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Architecture</div>
-                                <div class="doc-item-desc">Layered design — Middleware → Handler → Service → Repository</div>
+                                <div class="doc-item-desc">Layered design, startup sequence, middleware, graceful shutdown</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
@@ -475,7 +592,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">API Endpoints</div>
-                                <div class="doc-item-desc">12 endpoints — auth, commands, history, settings, health</div>
+                                <div class="doc-item-desc">Every route: auth, commands, history, settings, macros, health, metrics, rate limiting, CORS</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
@@ -483,7 +600,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Database Schema</div>
-                                <div class="doc-item-desc">PostgreSQL tables, indexes, soft deletes, JSONB</div>
+                                <div class="doc-item-desc">Tables, embedded migrations (001 to 003), account erasure</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
@@ -491,7 +608,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Authentication</div>
-                                <div class="doc-item-desc">Progressive auth — anonymous → Google → email. Revocable JWT.</div>
+                                <div class="doc-item-desc">Anonymous device tokens, revocable JWT sessions, known cache gap</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
@@ -499,7 +616,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Intent Parser</div>
-                                <div class="doc-item-desc">Hybrid rule-based (~1ms) + DistilBERT ONNX fallback (~8ms)</div>
+                                <div class="doc-item-desc">Rules first, ONNX fallback, measured accuracy and known limitation</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
@@ -507,7 +624,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Testing</div>
-                                <div class="doc-item-desc">Unit + integration tests with testcontainers</div>
+                                <div class="doc-item-desc">Unit and testcontainers tests, CI, smoke and load tools</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
@@ -515,7 +632,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Deployment</div>
-                                <div class="doc-item-desc">Docker Compose, Caddy auto-TLS, Prometheus, backups</div>
+                                <div class="doc-item-desc">Docker image (cgo, arm64), GitHub Actions, OracleHost staging, Caddy and Cloudflare notes</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
@@ -527,46 +644,51 @@ graph TD
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
+                        <a href="api/operations.html" class="doc-item">
+                            <div class="doc-item-icon"></div>
+                            <div class="doc-item-text">
+                                <div class="doc-item-title">Operations</div>
+                                <div class="doc-item-desc">Staging monitor, load-test results, backups and restore drill, account purge</div>
+                            </div>
+                            <span class="doc-item-arrow">→</span>
+                        </a>
                     </div>
                 </div>
 
-                <!-- Extension -->
                 <div class="doc-section">
                     <div class="doc-section-header">
                         <h2>Browser Extension</h2>
-                        <span class="badge">React · Manifest V3 · 50 tests</span>
+                        <span class="badge">React · Manifest V3 · 75 tests</span>
                     </div>
                     <div class="doc-list">
                         <a href="extension/overview.html" class="doc-item">
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Extension Overview</div>
-                                <div class="doc-item-desc">Content script, service worker, popup, voice flow, retry queue</div>
+                                <div class="doc-item-desc">Install the staging build, storage-only permission, build modes, offline behaviour</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
                     </div>
                 </div>
 
-                <!-- Desktop -->
                 <div class="doc-section">
                     <div class="doc-section-header">
                         <h2>Desktop App</h2>
-                        <span class="badge">Electron · Ollama · 20 tests</span>
+                        <span class="badge">Electron · Ollama · 67 tests</span>
                     </div>
                     <div class="doc-list">
                         <a href="desktop/overview.html" class="doc-item">
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Desktop Overview</div>
-                                <div class="doc-item-desc">Process architecture, IPC, Ollama chat, NSIS installer</div>
+                                <div class="doc-item-desc">Main-process auth, IPC proxy, staging vs release channels, what is not built yet</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
                     </div>
                 </div>
 
-                <!-- ML -->
                 <div class="doc-section">
                     <div class="doc-section-header">
                         <h2>ML Pipeline</h2>
@@ -577,14 +699,13 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Model Overview</div>
-                                <div class="doc-item-desc">67M params, 5 intents, SNIPS dataset, ONNX export, Go integration</div>
+                                <div class="doc-item-desc">Dataset, training, ONNX export, release asset, held-out evaluation</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
                     </div>
                 </div>
 
-                <!-- Project -->
                 <div class="doc-section">
                     <div class="doc-section-header">
                         <h2>Project</h2>
@@ -595,7 +716,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Project Spec</div>
-                                <div class="doc-item-desc">Full specification — features, stack, architecture, phases</div>
+                                <div class="doc-item-desc">Original specification with a status note on what is built</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
@@ -603,16 +724,23 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Architecture Decisions</div>
-                                <div class="doc-item-desc">16 ADRs — hybrid parser, Postgres, JWT sessions, offline-first</div>
+                                <div class="doc-item-desc">Why things are the way they are, including later additions</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>
                     </div>
                 </div>
 
+                <div class="doc-section">
+                    <div class="doc-section-header">
+                        <h2>Privacy</h2>
+                        <span class="badge">Short version</span>
+                    </div>
+                    <p>Voice recognition uses your browser's built-in service (in Chrome, audio goes to Google). Volo's servers receive only the recognised command text and an anonymous device id. Deleting an account deactivates it, then a daily job erases it after 30 days by default. Full policy: <a class="inline" href="https://github.com/OPetricevic/volo/blob/main/PRIVACY.md">PRIVACY.md</a>.</p>
+                </div>
+
             </div>
         </div>
-
     </div>
 
     <script type="module">
