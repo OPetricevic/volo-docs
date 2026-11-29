@@ -414,7 +414,7 @@ graph TD
                             <tr><td>runtime</td><td><code>debian:bookworm-slim</code> plus <code>ca-certificates</code> and <code>curl</code>; copies the binary, <code>migrations/</code> and <code>models/</code>; sets <code>VOLO_ONNXRUNTIME_LIB</code> and <code>VOLO_MODEL_PATH=/app/models</code>; exposes 8080</td></tr>
                         </tbody>
                     </table>
-                    <p>The model (<code>intent.onnx</code>, 64 MB) is not in git. CI downloads it from the <code>model-0.1.0</code> GitHub pre-release, verifies its SHA-256 and the Dockerfile bakes it into the image. A missing model fails the deploy on purpose, otherwise the API would silently run rules-only. Because the host is aarch64, images are built on a native ARM runner; an amd64 image would die with <code>exec format error</code>.</p>
+                    <p>The model (<code>intent.onnx</code>, 64 MB) is not in git. CI downloads it from the <code>model-0.2.0</code> GitHub pre-release (the default tag, replacing <code>model-0.1.0</code>; override with the <code>MODEL_RELEASE_TAG</code> variable), verifies its SHA-256 and the Dockerfile bakes it into the image. A missing model fails the deploy on purpose, otherwise the API would silently run rules-only. Because the host is aarch64, images are built on a native ARM runner; an amd64 image would die with <code>exec format error</code>.</p>
                 </div>
 
                 <div class="section">

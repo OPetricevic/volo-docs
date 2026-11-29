@@ -544,7 +544,7 @@ go run ./cmd/loadtest -url https://api.example.com -users 100 -duration 60s</pre
                         <h2>Model evaluation</h2>
                     </div>
                     <p class="sec-intro">Model quality is measured separately from code correctness.</p>
-                    <p><code>python volo-model/scripts/eval_api.py https://&lt;api&gt;</code> sends 100 hand-written phrasings (<code>data/heldout_eval.json</code>) through a running API and scores the returned action. Results (rules 27%, model alone 71%, deployed hybrid 71%; the previous rules-first policy scored 52%) are on the Intent Parser page.</p>
+                    <p><code>python volo-model/scripts/eval_api.py https://&lt;api&gt;</code> sends hand-written phrasings through a running API and scores the returned action. It defaults to <code>data/heldout_eval.json</code> (100 phrasings); pass <code>data/heldout2_eval.json</code> (75 phrasings, the cleaner set) as a second argument. Results with model 0.2.0: deployed hybrid 96% on heldout and 88% on heldout2 (model alone 95% and 88%). With model 0.1.0 it was 71% on heldout, and 52% under the old rules-first policy. Details are on the Intent Parser page.</p>
                 </section>
 
                 <section>
