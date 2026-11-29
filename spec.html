@@ -472,7 +472,7 @@ graph TD
                         </tr>
                         <tr>
                             <td>"Hey Volo, open [app]"</td>
-                            <td>Planned, not built (the desktop app has no voice input yet)</td>
+                            <td>Planned, not built (the desktop app is a companion and cannot drive the browser or launch apps)</td>
                         </tr>
                         <tr>
                             <td>"Hey Volo, go back"</td>
@@ -527,8 +527,8 @@ Input: <span class="str">"open youtube play lofi hip hop"</span>
                     <li>Lives in system tray (like Discord)</li>
                     <li>Always running in background</li>
                     <li>Has its own embedded Chromium browser (BrowserView) <em>(not built)</em></li>
-                    <li>Global hotkey to activate (Ctrl+Shift+V)</li>
-                    <li>Shows a small overlay when processing voice <em>(not built; the desktop app has no voice input yet)</em></li>
+                    <li>Global hotkey (Ctrl+Shift+V) that starts or stops dictation in the history chat</li>
+                    <li>Shows a small overlay when processing voice <em>(not built; the history chat has a microphone button for local dictation instead)</em></li>
                     <li>Can launch desktop apps (via shell commands) <em>(not built)</em></li>
                 </ul>
 
@@ -933,7 +933,7 @@ graph TD
                 </ol>
 
                 <h3>Phase 4 — Desktop App</h3>
-                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status:</strong> partly done. Electron app with tray, global hotkey, chat, history, macros and settings. Not built: voice input, embedded browser, launching desktop apps, real sign-in.</div>
+                <div style="background:var(--sidebar-bg);border:1px solid var(--border);border-left:3px solid var(--yellow);border-radius:6px;padding:14px 18px;margin:16px 0 24px;font-size:14px;line-height:1.7;color:var(--text-secondary);"><strong>Status:</strong> partly done. Electron app with tray, global hotkey, chat, history, macros and settings. Dictation in the history chat (local Whisper) is built. Not built: wake word and voice commands, embedded browser, launching desktop apps, real sign-in.</div>
                 <ol start="18">
                     <li>Scaffold Electron app with React renderer</li>
                     <li>System tray + global hotkey</li>

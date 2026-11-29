@@ -389,7 +389,7 @@
 
                 <h1>Architecture Decisions</h1>
 
-                <p>A log of every significant technical decision made in this project, with reasoning. Reference this when picking the project back up to understand <em>why</em> things are the way they are. Decisions 1 to 16 date from mid-2026; each has an <strong>Update</strong> where the built system differs, and decisions 17 to 24 were added later. Last updated 2026-11-29 (version 0.1.0, pre-release).</p>
+                <p>A log of every significant technical decision made in this project, with reasoning. Reference this when picking the project back up to understand <em>why</em> things are the way they are. Decisions 1 to 16 date from mid-2026; each has an <strong>Update</strong> where the built system differs, and decisions 17 to 25 were added later. Last updated 2026-11-29 (version 0.1.0, pre-release).</p>
 
                 <h2>1. Hybrid Intent Parser (Rule-Based + ML)</h2>
 
@@ -610,7 +610,7 @@
                     <p>Larger binary (~80MB vs Tauri's ~5MB). Acceptable for a desktop app.</p>
 
                     <h3>Update (0.1.0, 2026-11-29)</h3>
-                    <p>The embedded browser (BrowserView) that motivated this choice has not been built, and the desktop renderer has no voice input yet. Electron remains the choice for the shared React stack, the NSIS installer and <code>electron-updater</code>. The main process now owns API authentication (see decision 23).</p>
+                    <p>The embedded browser (BrowserView) that motivated this choice has not been built, and the desktop renderer has no wake word or voice commands. The claim above that the Web Speech API works in Electron turned out to be wrong: Electron does not include Chrome's Google speech service (see decision 25). Electron remains the choice for the shared React stack, the NSIS installer and <code>electron-updater</code>. The main process now owns API authentication (see decision 23).</p>
                 </div>
 
                 <h2>11. Ollama as Optional Installer Component</h2>
@@ -852,6 +852,32 @@
                         <li>Release builds must not carry a manifest key (the Chrome Web Store assigns the ID)</li>
                         <li>The same API/staging environment is checked every 15 minutes by the smoke-test monitor</li>
                     </ul>
+                </div>
+
+                <h2>25. Desktop Dictation Runs Locally</h2>
+
+                <div class="decision-section">
+                    <h3>Decision</h3>
+                    <p>Dated 2026-11-29. The desktop history chat has a microphone button and the <code>Ctrl+Shift+V</code> hotkey. The renderer records and decodes the audio to 16 kHz mono samples and sends them over IPC to the main process, which transcribes them locally with the open-source Whisper <code>tiny.en</code> model (8-bit) through transformers.js and <code>onnxruntime-node</code> on the CPU. The text goes into the message box; the user reviews it and presses Enter.</p>
+
+                    <h3>Why</h3>
+                    <ul>
+                        <li>The extension's approach does not work here: the Web Speech API relies on Chrome's Google speech service, which Electron does not include</li>
+                        <li>Privacy stance: no audio leaves the PC. The extension still sends audio to the browser vendor's speech service; the desktop app does not</li>
+                        <li>No API key, no per-request cost, and it works offline after the first download</li>
+                    </ul>
+
+                    <h3>Alternatives considered</h3>
+                    <ul>
+                        <li>Cloud speech API: needs a key, costs money and sends audio to a third party</li>
+                        <li>Web Speech API: does not work in Electron</li>
+                    </ul>
+
+                    <h3>Tradeoff</h3>
+                    <p>The first use downloads about 42 MB of model files from Hugging Face once. The installer is roughly 60 MB larger (unpacked, the Windows x64 <code>onnxruntime</code> runtime is about 47 MB, plus 20 MB for the image library transformers.js imports). <code>tiny.en</code> is English only, the smallest Whisper model, and CPU speed varies. Recordings are limited to 60 s.</p>
+
+                    <h3>Status</h3>
+                    <p>The packaged app transcribes a synthesized spoken question exactly under Electron's own Node. A real microphone in the running app and the installed NSIS build have not been verified.</p>
                 </div>
 
             </div>
