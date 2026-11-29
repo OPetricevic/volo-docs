@@ -326,6 +326,7 @@
                 <a href="testing.html" class="sidebar-link">Testing</a>
                 <a href="deployment.html" class="sidebar-link">Deployment</a>
                 <a href="observability.html" class="sidebar-link">Observability</a>
+                <a href="operations.html" class="sidebar-link">Operations</a>
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Clients</div>
@@ -346,22 +347,19 @@
 
             <div class="content">
                 <h1>Authentication</h1>
-                <p class="lead">Progressive auth model — zero friction on install, optional account upgrade later. JWT with revocable sessions backed by Redis cache + PostgreSQL source of truth.</p>
-
+                <p class="lead">Anonymous device accounts today, email and Google sign-in implemented in the API but not yet wired into any client. JWTs are revocable through a sessions table with a Redis cache in front.</p>
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">01</span>
-                        <h2>Progressive Auth Model</h2>
+                        <h2>Progressive auth model</h2>
                     </div>
-                    <p>Users start anonymous and optionally upgrade. No signup wall blocks usage.</p>
+                    <p>Every client starts as an anonymous device: it registers itself and gets a JWT, with no sign-up. The API also implements email + password and Google sign-in, but <strong>no client uses them yet</strong>. The extension's sign-in button was removed and the desktop app shows its account buttons as disabled (&quot;soon&quot;). Today every real user is an anonymous device user.</p>
                     <div class="mermaid-wrapper">
                         <pre class="mermaid">
 graph LR
-    Install(["📦 Extension Install"]) -->|"auto"| Anon["Anonymous User<br/><i>device_id + JWT</i>"]
-    Anon -->|"optional"| Email["Email + Password<br/><i>Account created</i>"]
-    Anon -->|"optional"| Google["Google SSO<br/><i>One-click upgrade</i>"]
-    Email --> Synced(["🔄 Multi-device Sync"])
-    Google --> Synced
+    Install(["First launch"]) -->|"POST /auth/device"| Anon["Anonymous user<br/><i>device_id + JWT</i>"]
+    Anon -.->|"API ready, no client UI yet"| Email["Email + password<br/><i>/auth/register, /auth/login</i>"]
+    Anon -.->|"API ready, not configured on staging"| Google["Google sign-in<br/><i>/auth/google</i>"]
                         </pre>
                     </div>
                 </div>
@@ -369,131 +367,120 @@ graph LR
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">02</span>
-                        <h2>Device Registration (Anonymous)</h2>
+                        <h2>Device registration (what clients do today)</h2>
                     </div>
-                    <p>On first install, the extension registers automatically. No user action needed.</p>
+                    <p>The extension generates <code>ext-&lt;uuid&gt;</code> and the desktop app <code>desktop-&lt;uuid&gt;</code> once, then calls <code>POST /api/v1/auth/device</code>. The API creates an anonymous user, a device and a session, and returns a JWT (HTTP 201).</p>
                     <div class="mermaid-wrapper">
                         <pre class="mermaid">
 graph LR
-    Ext(["🌐 Extension"]) -->|"POST /auth/device"| API["Go API"]
-    API -->|"create user + device + session"| DB[("PostgreSQL")]
-    API -->|"cache session"| Redis[("Redis")]
-    API -->|"JWT"| Ext
+    C(["Extension / Desktop"]) -->|"POST /auth/device"| API["Go API"]
+    API -->|"user + device + session"| DB[("PostgreSQL")]
+    API -->|"JWT"| C
                         </pre>
                     </div>
-                    <pre><span class="cm">// Request</span>
-POST /api/v1/auth/device
-{
-  <span class="str">"device_id"</span>: <span class="str">"ext-chrome-abc123"</span>,
-  <span class="str">"device_name"</span>: <span class="str">"Chrome on Windows"</span>,
-  <span class="str">"platform"</span>: <span class="str">"extension"</span>
-}
-
-<span class="cm">// Response (201)</span>
-{
-  <span class="str">"data"</span>: {
-    <span class="str">"token"</span>: <span class="str">"eyJhbGciOiJIUzI1NiIs..."</span>,
-    <span class="str">"user"</span>: { <span class="str">"id"</span>: <span class="str">"uuid"</span>, <span class="str">"role"</span>: <span class="str">"user"</span> }
-  }
-}</pre>
+                    <table>
+                        <thead>
+                            <tr><th>Client</th><th>Where the token lives</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Browser extension</td><td><code>chrome.storage.local</code> (readable only by the extension)</td></tr>
+                            <tr><td>Desktop app</td><td>Electron main process only, encrypted with <code>safeStorage</code> (Windows DPAPI) in <code>volo-session.json</code>. If encryption is unavailable the token stays in memory and is never written in clear. The renderer never sees it.</td></tr>
+                        </tbody>
+                    </table>
+                    <p>The desktop main process (<code>src/main/apiSession.ts</code>) registers on first use, attaches the Bearer header itself, and on a 401 re-registers once and retries (never a loop).</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">03</span>
-                        <h2>Google SSO</h2>
+                        <h2>Email, Google, password reset</h2>
                     </div>
-                    <p>One-click account upgrade or login via Google OAuth 2.0.</p>
-                    <div class="mermaid-wrapper">
-                        <pre class="mermaid">
-graph LR
-    User(["👤 User"]) -->|"clicks Sign In"| Ext["Extension"]
-    Ext -->|"OAuth consent"| Google["Google"]
-    Google -->|"auth code"| Ext
-    Ext -->|"POST /auth/google"| API["Go API"]
-    API -->|"exchange code"| Google
-    API -->|"JWT"| Ext
-                        </pre>
-                    </div>
+                    <p>These routes exist and are tested, but are not exercised by any client yet.</p>
+                    <ul>
+                        <li><strong>Register / login</strong>: bcrypt (default cost 10) hash in the <code>credentials</code> table; passwords are 8 to 128 characters. <code>POST /auth/register</code> is a public route, so it always creates a new user; the service has a branch that would upgrade an anonymous user, but it is unreachable over HTTP.</li>
+                        <li><strong>Google</strong>: needs <code>VOLO_GOOGLE_CLIENT_ID</code> and <code>VOLO_GOOGLE_CLIENT_SECRET</code>; otherwise <code>503 GOOGLE_NOT_CONFIGURED</code>.</li>
+                        <li><strong>Forgot / reset password</strong>: 32-byte random token, only its SHA-256 hash is stored, valid 1 hour, single use, max 3 requests per hour per user. Always answers 200 (no email enumeration). Email goes out through Resend when <code>VOLO_RESEND_API_KEY</code> is set; without it the step is skipped with a warning.</li>
+                        <li><strong>Email verification</strong>: token valid 24 hours. Registering does not send an email; the verification mail is sent by <code>POST /auth/resend-verification</code> (max 3 per hour). Nothing in the API requires a verified email.</li>
+                        <li><strong>Change password</strong>: needs the current password; the new one must differ.</li>
+                    </ul>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">04</span>
-                        <h2>Token Validation</h2>
+                        <h2>Account deletion</h2>
                     </div>
-                    <p>Every authenticated request validates the JWT against both Redis cache and the sessions table.</p>
-                    <div class="mermaid-wrapper">
-                        <pre class="mermaid">
-graph TD
-    REQ(["📨 Request + Bearer token"]) --> Parse["Parse JWT<br/><i>Verify signature + expiry</i>"]
-    Parse --> Hash["SHA256(token) → hash"]
-    Hash --> Cache{"Redis cache<br/>hit?"}
-    Cache -->|"HIT ✓"| OK(["✅ Authenticated<br/><i>~0.1ms</i>"])
-    Cache -->|"MISS"| DB["Query sessions table"]
-    DB --> Found{"Session<br/>exists?"}
-    Found -->|"Yes"| CacheIt["Cache in Redis"] --> OK
-    Found -->|"No"| Reject(["❌ 401 Unauthorized"])
-                        </pre>
-                    </div>
+                    <p><code>DELETE /api/v1/auth/account</code> (with the password) soft-deletes the user (<code>users.deleted_at</code>) and revokes its sessions. That is only the start of a grace period: a daily purge job permanently erases the account, and everything that cascades from it, once it has been deactivated for <code>VOLO_ACCOUNT_RETENTION_DAYS</code> days (default 30; <code>0</code> disables the job). Any <code>audit_logs</code> rows are de-identified (user id, IP, user agent and metadata cleared) rather than deleted. Details on the Database and Operations pages. The endpoint needs a password credential, so an anonymous device user cannot call it.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">05</span>
-                        <h2>JWT Structure</h2>
+                        <h2>Token validation</h2>
                     </div>
-                    <p>Minimal payload. 30-day expiry. Signed with HMAC-SHA256.</p>
+                    <p>Every protected request validates the JWT (HMAC-SHA256, 30-day expiry), hashes it with SHA-256 and looks the hash up in Redis, then in the <code>sessions</code> table.</p>
+                    <div class="mermaid-wrapper">
+                        <pre class="mermaid">
+graph TD
+    REQ(["Request + Bearer token"]) --> Parse["Parse JWT<br/><i>signature + expiry</i>"]
+    Parse --> Hash["SHA256(token)"]
+    Hash --> Cache{"Redis<br/>session:hash?"}
+    Cache -->|"hit"| OK(["Authenticated"])
+    Cache -->|"miss"| DB["sessions table<br/><i>not revoked, not expired</i>"]
+    DB --> Found{"Found?"}
+    Found -->|"yes"| CacheIt["Cache in Redis<br/><i>TTL = remaining session time</i>"] --> OK
+    Found -->|"no"| Reject(["401 Unauthorized"])
+                        </pre>
+                    </div>
                     <pre>{
-  <span class="str">"sub"</span>: <span class="str">"550e8400-e29b-41d4-a716-446655440000"</span>,  <span class="cm">// user UUID</span>
-  <span class="str">"iat"</span>: <span class="kw">1717228500</span>,                          <span class="cm">// issued at</span>
-  <span class="str">"exp"</span>: <span class="kw">1719820500</span>                           <span class="cm">// expires (30 days)</span>
+  <span class="str">"sub"</span>: <span class="str">"&lt;user uuid&gt;"</span>,
+  <span class="str">"iat"</span>: 1717228500,
+  <span class="str">"exp"</span>: 1719820500   <span class="cm">// 30 days after issue</span>
 }</pre>
-                    <p>Token hash (SHA256) is stored in the sessions table — this enables revocation. Stateless JWTs can't be revoked; ours can.</p>
+                    <p><strong>Known gap.</strong> <code>POST /auth/logout</code> deletes the Redis cache entry, so that token dies immediately. <code>logout-all</code>, password reset and account deletion revoke the sessions in PostgreSQL but do <em>not</em> clear Redis, and the middleware trusts a Redis hit first. A token that was already cached keeps working until its cache entry expires (at most the token's remaining lifetime). The codebase does not yet fix this; the fix is to delete the cache keys, or check a per-user revocation marker, when revoking.</p>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">06</span>
-                        <h2>Security Considerations</h2>
+                        <h2>Security considerations</h2>
                     </div>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Concern</th>
-                                <th>Mitigation</th>
-                            </tr>
+                            <tr><th>Concern</th><th>Mitigation</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>Password storage</td>
-                                <td>bcrypt, cost 10 (adaptive)</td>
-                            </tr>
-                            <tr>
-                                <td>Passwords in users table</td>
-                                <td>Never. Separate credentials table.</td>
-                            </tr>
-                            <tr>
-                                <td>Token theft</td>
-                                <td>Sessions revocable. Logout invalidates immediately.</td>
-                            </tr>
-                            <tr>
-                                <td>Brute force</td>
-                                <td>Rate limiting — 60 req/min per user (Redis sliding window)</td>
-                            </tr>
-                            <tr>
-                                <td>CORS</td>
-                                <td>Whitelist specific origins in production</td>
-                            </tr>
-                            <tr>
-                                <td>Session fixation</td>
-                                <td>New session created on every login</td>
-                            </tr>
+                            <tr><td>Password storage</td><td>bcrypt, default cost (10), in a separate <code>credentials</code> table; hashes are never serialized</td></tr>
+                            <tr><td>Token theft</td><td>Sessions are revocable (see the known gap above). Tokens are stored only as SHA-256 hashes.</td></tr>
+                            <tr><td>Abuse</td><td>Protected routes: 60 requests per minute per user (429, Redis, fails open). Public auth routes are not covered by this limiter.</td></tr>
+                            <tr><td>Reset abuse</td><td>3 resets per hour per user, hashed single-use tokens, 1-hour expiry, always-200 response</td></tr>
+                            <tr><td>CORS</td><td><code>VOLO_CORS_ORIGINS</code> (alias <code>CORS_ALLOWED_ORIGINS</code>) is an explicit allow-list; the default <code>*</code> is for development. Staging and production must list explicit origins.</td></tr>
+                            <tr><td>Default secret</td><td>With <code>VOLO_ENVIRONMENT=production</code> the server refuses to start if <code>VOLO_JWT_SECRET</code> is still the development default</td></tr>
+                            <tr><td>Session fixation</td><td>A new session is created on every login or registration</td></tr>
                         </tbody>
                     </table>
                 </div>
 
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">07</span>
+                        <h2>Environment variables</h2>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr><th>Variable (alias)</th><th>Default</th><th>Purpose</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>VOLO_JWT_SECRET</code> (<code>JWT_SECRET</code>)</td><td>dev placeholder</td><td>HMAC signing secret. Generate with <code>openssl rand -hex 32</code>; never reuse across environments.</td></tr>
+                            <tr><td><code>VOLO_GOOGLE_CLIENT_ID</code> / <code>_SECRET</code></td><td>empty</td><td>Enable Google sign-in</td></tr>
+                            <tr><td><code>VOLO_RESEND_API_KEY</code></td><td>empty</td><td>Send reset and verification emails</td></tr>
+                            <tr><td><code>VOLO_RESET_PASSWORD_URL</code>, <code>VOLO_VERIFY_EMAIL_URL</code></td><td>localhost placeholders</td><td>Front-end pages the email links point to</td></tr>
+                            <tr><td><code>VOLO_ACCOUNT_RETENTION_DAYS</code></td><td>30</td><td>Grace period before a deactivated account is erased (0 disables the purge)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
                 <a href="../index.html" class="back-link">← Back to docs</a>
+
             </div>
         </div>
     </div>

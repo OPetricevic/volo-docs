@@ -358,7 +358,7 @@
             <a href="../index.html" class="sidebar-logo">
                 <div class="dot"></div>
                 <span>Volo</span>
-                <span class="ver">docs</span>
+                <span class="ver">v0.1.0</span>
             </a>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Getting Started</div>
@@ -376,6 +376,7 @@
                 <a href="testing.html" class="sidebar-link">Testing</a>
                 <a href="deployment.html" class="sidebar-link">Deployment</a>
                 <a href="observability.html" class="sidebar-link">Observability</a>
+                <a href="operations.html" class="sidebar-link">Operations</a>
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Clients</div>
@@ -401,27 +402,25 @@
 
             <div class="content">
                 <h1>API Reference</h1>
-                <p class="lead">Complete endpoint reference for the Volo API. Base URL: <code>http://localhost:8080/api/v1</code>. All responses use the standard envelope format.</p>
-
+                <p class="lead">Every route the Volo API serves, checked against <code>cmd/server/main.go</code> and the handlers (version 0.1.0, pre-release). All JSON responses use the standard envelope; the example host is a placeholder.</p>
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">01</span>
-                        <h2>Response Format</h2>
+                        <h2>Conventions</h2>
                     </div>
-                    <p>All responses wrap data in a standard envelope:</p>
+                    <p>Base URL: <code>https://&lt;api-host&gt;/api/v1</code> (for example <code>https://api.example.com/api/v1</code>; local development uses <code>http://localhost:8080/api/v1</code>). Every JSON response is wrapped in an envelope. Request bodies are limited to 10 KB (<code>413 BODY_TOO_LARGE</code>). Routes marked <em>Auth required</em> need <code>Authorization: Bearer &lt;token&gt;</code>.</p>
                     <pre><span class="cm">// Success</span>
-{
-  <span class="str">"data"</span>: { ... }
-}
+{ <span class="str">"data"</span>: { ... } }
 
 <span class="cm">// Error</span>
 {
   <span class="str">"error"</span>: {
     <span class="str">"code"</span>: <span class="str">"ERROR_CODE"</span>,
     <span class="str">"message"</span>: <span class="str">"User-friendly message"</span>,
-    <span class="str">"internal_error"</span>: <span class="str">"handler → service → repo: actual error"</span>
+    <span class="str">"internal_error"</span>: <span class="str">"handler → service → repo: actual error"</span>  <span class="cm">// omitted when VOLO_ENVIRONMENT=production</span>
   }
 }</pre>
+                    <p><code>internal_error</code> is only included outside production. Server-side (5xx) errors are logged and reported to Sentry either way.</p>
                 </div>
 
                 <div class="section">
@@ -429,65 +428,151 @@
                         <span class="section-num">02</span>
                         <h2>Authentication</h2>
                     </div>
-
+                    <p>Public routes do not need a token. The protected group below them is rate limited (see Rate limiting).</p>
                     <div class="endpoint-card">
                         <span class="method post">POST</span>
                         <span class="path">/auth/device</span>
-                        <p class="desc">Register a new anonymous device. Returns JWT token.</p>
+                        <p class="desc">Register an anonymous device and get a JWT. This is what the extension and desktop app do on first use. Body: <code>device_id</code> (required), <code>device_name</code> (max 100 chars), <code>platform</code> (<code>extension</code> or <code>desktop</code>). Returns <code>token</code>, <code>user</code>, <code>device</code>.</p>
+                        <span class="auth-badge" style="margin-left:6px;">201 Created</span>
                     </div>
+                    <pre><span class="cm">// POST /api/v1/auth/device</span>
+{ <span class="str">"device_id"</span>: <span class="str">"ext-&lt;uuid&gt;"</span>, <span class="str">"device_name"</span>: <span class="str">"Chrome on Win32"</span>, <span class="str">"platform"</span>: <span class="str">"extension"</span> }
 
+<span class="cm">// 201</span>
+{ <span class="str">"data"</span>: { <span class="str">"token"</span>: <span class="str">"eyJhbGciOi..."</span>, <span class="str">"user"</span>: { ... }, <span class="str">"device"</span>: { ... } } }</pre>
                     <div class="endpoint-card">
                         <span class="method post">POST</span>
                         <span class="path">/auth/register</span>
-                        <p class="desc">Upgrade anonymous account with email + password.</p>
-                        <span class="auth-badge">🔒 Auth required</span>
+                        <p class="desc">Create an account with email + password (8 to 128 character password). Returns a token. Always creates a new user: the route is public, so the &quot;upgrade an anonymous user&quot; branch in the service is never reached over HTTP.</p>
+                        <span class="auth-badge" style="margin-left:6px;">201 Created</span>
                     </div>
-
                     <div class="endpoint-card">
                         <span class="method post">POST</span>
                         <span class="path">/auth/login</span>
-                        <p class="desc">Login with email + password. Returns new JWT.</p>
+                        <p class="desc">Log in with email + password and link the given <code>device_id</code>. Wrong credentials give <code>401 INVALID_CREDENTIALS</code>.</p>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
                     </div>
-
                     <div class="endpoint-card">
                         <span class="method post">POST</span>
                         <span class="path">/auth/google</span>
-                        <p class="desc">OAuth login/register via Google auth code.</p>
+                        <p class="desc">Exchange a Google authorization code for a session. Returns <code>503 GOOGLE_NOT_CONFIGURED</code> unless <code>VOLO_GOOGLE_CLIENT_ID</code> and <code>VOLO_GOOGLE_CLIENT_SECRET</code> are set (they are not on staging).</p>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
                     </div>
-
+                    <div class="endpoint-card">
+                        <span class="method post">POST</span>
+                        <span class="path">/auth/forgot-password</span>
+                        <p class="desc">Request a reset email. Always answers 200, whether or not the email exists. The email is only sent when Resend is configured.</p>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method post">POST</span>
+                        <span class="path">/auth/reset-password</span>
+                        <p class="desc">Reset the password with the emailed token. Revokes all database sessions of the user.</p>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method post">POST</span>
+                        <span class="path">/auth/verify-email</span>
+                        <p class="desc">Confirm an email address with the emailed token.</p>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
                     <div class="endpoint-card">
                         <span class="method post">POST</span>
                         <span class="path">/auth/logout</span>
-                        <p class="desc">Revoke current session. Token becomes invalid immediately.</p>
-                        <span class="auth-badge">🔒 Auth required</span>
+                        <p class="desc">Revoke the current session and drop its Redis cache entry.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method post">POST</span>
+                        <span class="path">/auth/logout-all</span>
+                        <p class="desc">Revoke every session of the user in the database.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method post">POST</span>
+                        <span class="path">/auth/change-password</span>
+                        <p class="desc">Body: <code>current_password</code>, <code>new_password</code>.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method post">POST</span>
+                        <span class="path">/auth/resend-verification</span>
+                        <p class="desc">Send a new verification email (max 3 per hour). This is the only place a verification email is sent; registering does not send one automatically.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method delete">DELETE</span>
+                        <span class="path">/auth/account</span>
+                        <p class="desc">Deactivate the account (soft delete; needs the account password). Sessions are revoked. A daily job erases the account permanently after <code>VOLO_ACCOUNT_RETENTION_DAYS</code> (default 30). See the Database and Operations pages.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method delete">DELETE</span>
+                        <span class="path">/auth/device/{deviceID}</span>
+                        <p class="desc">Unlink one of your devices. <code>404 DEVICE_NOT_FOUND</code> if it is not yours.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
                     </div>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">03</span>
-                        <h2>Commands</h2>
+                        <h2>Commands and history</h2>
                     </div>
-
                     <div class="endpoint-card">
                         <span class="method post">POST</span>
                         <span class="path">/command</span>
-                        <p class="desc">Process a voice command. Parses intent, stores in history, returns action.</p>
-                        <span class="auth-badge">🔒 Auth required</span>
+                        <p class="desc">Parse a voice transcript (1 to 500 characters), store it in the history and return the action. The parser is hybrid: rules first, ONNX model fallback (see Intent Parser). Body: <code>transcript</code>, optional <code>context.timestamp</code>. The <code>context.current_url</code> field still exists in the request model but is ignored and clients no longer send it.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">201 Created</span>
                     </div>
+                    <pre><span class="cm">// POST /api/v1/command</span>
+{ <span class="str">"transcript"</span>: <span class="str">"open youtube play lofi hip hop"</span> }
 
+<span class="cm">// 201 Created</span>
+{
+  <span class="str">"data"</span>: {
+    <span class="str">"action"</span>: <span class="str">"open-and-play"</span>,
+    <span class="str">"target"</span>: <span class="str">"youtube"</span>,
+    <span class="str">"query"</span>: <span class="str">"lofi hip hop"</span>,
+    <span class="str">"confidence"</span>: 0.92,
+    <span class="str">"execute"</span>: { <span class="str">"url"</span>: <span class="str">"https://www.youtube.com/results?search_query=lofi+hip+hop"</span>, <span class="str">"auto_play"</span>: true }
+  }
+}</pre>
+                    <p>When the ONNX model overrides the rules, the response carries only <code>action</code> and <code>confidence</code>: no <code>target</code>, <code>query</code> or <code>execute</code> (the model predicts the intent, not the entities). <code>suggestions</code> exists in the response model but is never filled.</p>
                     <div class="endpoint-card">
                         <span class="method get">GET</span>
-                        <span class="path">/command/history</span>
-                        <p class="desc">Get paginated command history for current user.</p>
-                        <span class="auth-badge">🔒 Auth required</span>
+                        <span class="path">/suggestions</span>
+                        <p class="desc">Up to 10 suggestions ranked from the user's last 50 commands (frequency times recency). <code>type</code> is the parsed action name. Empty list for a new user.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
                     </div>
-
                     <div class="endpoint-card">
                         <span class="method get">GET</span>
-                        <span class="path">/command/suggestions</span>
-                        <p class="desc">Get autocomplete suggestions based on patterns + time-of-day.</p>
-                        <span class="auth-badge">🔒 Auth required</span>
+                        <span class="path">/history</span>
+                        <p class="desc">Paginated command history, newest first. Query: <code>page</code> (default 1), <code>page_size</code> (default 20; values above 100 fall back to 20). Returns <code>commands</code>, <code>total</code>, <code>page</code>, <code>page_size</code>.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method delete">DELETE</span>
+                        <span class="path">/history</span>
+                        <p class="desc">Delete all of the user's command history. Returns <code>{&quot;status&quot;:&quot;cleared&quot;}</code>.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method get">GET</span>
+                        <span class="path">/history/context</span>
+                        <p class="desc">Text summary of the last 20 commands, used as context for the chat prompt. Returns <code>{&quot;context&quot;: &quot;...&quot;}</code>.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
                     </div>
                 </div>
 
@@ -496,109 +581,159 @@
                         <span class="section-num">04</span>
                         <h2>Settings</h2>
                     </div>
-
                     <div class="endpoint-card">
                         <span class="method get">GET</span>
                         <span class="path">/settings</span>
-                        <p class="desc">Get current user settings (JSONB blob).</p>
-                        <span class="auth-badge">🔒 Auth required</span>
+                        <p class="desc">Synced preferences (stored as JSONB on <code>users.settings</code>, migration 003). Defaults: <code>mic_mode=always</code>, <code>wake_word=hey volo</code>, <code>language=en-US</code>, <code>theme=dark</code>.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
                     </div>
-
                     <div class="endpoint-card">
                         <span class="method put">PUT</span>
                         <span class="path">/settings</span>
-                        <p class="desc">Update user settings. Merges with existing. Max 10KB.</p>
-                        <span class="auth-badge">🔒 Auth required</span>
+                        <p class="desc">Partial update: send any of <code>mic_mode</code>, <code>wake_word</code>, <code>language</code> (omitted fields keep their value; <code>theme</code> is returned but cannot be changed through this route). The values are not validated server-side. Returns the full settings object. The desktop Settings page saves <code>mic_mode</code> here.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
                     </div>
+                    <pre><span class="cm">// PUT /api/v1/settings</span>
+{ <span class="str">"mic_mode"</span>: <span class="str">"once"</span> }
+
+<span class="cm">// 200</span>
+{ <span class="str">"data"</span>: { <span class="str">"mic_mode"</span>: <span class="str">"once"</span>, <span class="str">"wake_word"</span>: <span class="str">"hey volo"</span>, <span class="str">"language"</span>: <span class="str">"en-US"</span>, <span class="str">"theme"</span>: <span class="str">"dark"</span> } }</pre>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">05</span>
-                        <h2>Health</h2>
+                        <h2>Macros</h2>
                     </div>
-
+                    <p>Macros are user-defined phrases that open up to 3 pages. Limit: 10 macros per user (<code>403 MACRO_LIMIT</code>). Deleting is a soft delete.</p>
                     <div class="endpoint-card">
                         <span class="method get">GET</span>
-                        <span class="path">/health</span>
-                        <p class="desc">Health check. Returns status of Postgres, Redis, and Ollama.</p>
+                        <span class="path">/macros</span>
+                        <p class="desc">List the user's macros. Returns <code>macros</code>, <code>count</code> and <code>limit</code>. Note: <code>limit</code> is hard-coded to <code>3</code> in the handler although the enforced cap is 10 (known inconsistency).</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
                     </div>
-
-                    <pre><span class="cm">// Response</span>
-{
-  <span class="str">"data"</span>: {
-    <span class="str">"status"</span>: <span class="str">"ok"</span>,
-    <span class="str">"postgres"</span>: <span class="str">"healthy"</span>,
-    <span class="str">"redis"</span>: <span class="str">"healthy"</span>,
-    <span class="str">"ollama"</span>: <span class="str">"healthy"</span>
-  }
-}</pre>
+                    <div class="endpoint-card">
+                        <span class="method get">GET</span>
+                        <span class="path">/macros/enabled</span>
+                        <p class="desc">Only enabled macros. The extension uses this and caches the result for 5 minutes.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method post">POST</span>
+                        <span class="path">/macros</span>
+                        <p class="desc">Body: <code>trigger_phrase</code>, <code>name</code>, <code>actions</code> (array of <code>{type:&quot;navigate&quot;, url}</code>, 1 to 3). Returns the new macro.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">201 Created</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method put">PUT</span>
+                        <span class="path">/macros/{id}</span>
+                        <p class="desc">Replace trigger phrase, name, actions and optionally <code>enabled</code>. Returns <code>{&quot;status&quot;:&quot;updated&quot;}</code>.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method delete">DELETE</span>
+                        <span class="path">/macros/{id}</span>
+                        <p class="desc">Soft-delete a macro. Returns <code>{&quot;status&quot;:&quot;deleted&quot;}</code>.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
                 </div>
 
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">06</span>
-                        <h2>Error Codes</h2>
+                        <h2>Chat (development only)</h2>
+                    </div>
+                    <p>The API can proxy a chat message to an Ollama server (model <code>gemma2:2b</code>) with the user's recent history as context. It looks for Ollama at the hostname <code>ollama</code> on port 11434, which only exists in the Docker development stack. It is not available on staging, so these routes answer <code>500 CHAT_FAILED</code> there. The desktop app does not use them: it talks to a local Ollama on the user's own PC directly.</p>
+                    <div class="endpoint-card">
+                        <span class="method post">POST</span>
+                        <span class="path">/chat</span>
+                        <p class="desc">Body: <code>message</code> (1 to 2000 characters). Returns <code>reply</code> and <code>sources</code>. Stateless: no conversation memory.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method get">GET</span>
+                        <span class="path">/chat/status</span>
+                        <p class="desc">Whether Ollama is reachable from the API.</p>
+                        <span class="auth-badge">Auth required</span>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">07</span>
+                        <h2>Health and metrics</h2>
+                    </div>
+                    <p>These are outside <code>/api/v1</code> and need no token.</p>
+                    <div class="endpoint-card">
+                        <span class="method get">GET</span>
+                        <span class="path">/health</span>
+                        <p class="desc">Liveness probe. Returns <code>{&quot;data&quot;:{&quot;status&quot;:&quot;ok&quot;}}</code>. It does not check Postgres or Redis.</p>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method get">GET</span>
+                        <span class="path">/api/health</span>
+                        <p class="desc">Alias of <code>/health</code>. The container healthcheck and the smoke test use this one.</p>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                    <div class="endpoint-card">
+                        <span class="method get">GET</span>
+                        <span class="path">/metrics</span>
+                        <p class="desc">Prometheus metrics in the text exposition format (see Observability). It is served on the same port as the API, so restrict it at the reverse proxy if the API is public.</p>
+                        <span class="auth-badge" style="margin-left:6px;">200 OK</span>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">08</span>
+                        <h2>Rate limiting and CORS</h2>
+                    </div>
+                    <p><strong>Rate limiting.</strong> Every protected route is limited to 60 requests per minute per user (Redis sorted-set sliding window). Over the limit the API answers <code>429</code> with code <code>RATE_LIMITED</code> and a <code>Retry-After: 60</code> header. If Redis is unreachable the limiter fails open. The public auth routes are not rate limited by this middleware.</p>
+                    <p><strong>CORS.</strong> Allowed origins come from <code>VOLO_CORS_ORIGINS</code> (alias <code>CORS_ALLOWED_ORIGINS</code>), a comma-separated list. The default is <code>*</code> (any origin, no credentials), which is for development only. With an explicit list the matching origin is echoed back with <code>Access-Control-Allow-Credentials: true</code>; other origins get no CORS headers. Allowed methods: GET, POST, PUT, DELETE, OPTIONS; headers: Authorization, Content-Type, X-Request-ID. Preflight returns 204. Browser extensions need their <code>chrome-extension://&lt;id&gt;</code> origin in the list; the desktop app is not affected because its requests are made by the Electron main process.</p>
+                </div>
+
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">09</span>
+                        <h2>Error codes</h2>
                     </div>
                     <table>
                         <thead>
-                            <tr>
-                                <th>Code</th>
-                                <th>HTTP</th>
-                                <th>Meaning</th>
-                            </tr>
+                            <tr><th>Code</th><th>HTTP</th><th>Meaning</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>VALIDATION_FAILED</td>
-                                <td>400</td>
-                                <td>Request body failed validation</td>
-                            </tr>
-                            <tr>
-                                <td>UNAUTHORIZED</td>
-                                <td>401</td>
-                                <td>Missing or invalid JWT</td>
-                            </tr>
-                            <tr>
-                                <td>FORBIDDEN</td>
-                                <td>403</td>
-                                <td>Valid JWT but insufficient permissions</td>
-                            </tr>
-                            <tr>
-                                <td>NOT_FOUND</td>
-                                <td>404</td>
-                                <td>Resource doesn't exist</td>
-                            </tr>
-                            <tr>
-                                <td>CONFLICT</td>
-                                <td>409</td>
-                                <td>Email already registered</td>
-                            </tr>
-                            <tr>
-                                <td>RATE_LIMITED</td>
-                                <td>429</td>
-                                <td>Too many requests (60/min)</td>
-                            </tr>
-                            <tr>
-                                <td>COMMAND_PARSE_FAILED</td>
-                                <td>500</td>
-                                <td>Intent parser error</td>
-                            </tr>
-                            <tr>
-                                <td>INTERNAL_ERROR</td>
-                                <td>500</td>
-                                <td>Unexpected server error</td>
-                            </tr>
-                            <tr>
-                                <td>SERVICE_UNAVAILABLE</td>
-                                <td>503</td>
-                                <td>Ollama or dependency down</td>
-                            </tr>
+                            <tr><td>INVALID_REQUEST / INVALID_BODY</td><td>400</td><td>Malformed JSON body</td></tr>
+                            <tr><td>EMPTY_TRANSCRIPT, TRANSCRIPT_TOO_LONG</td><td>400</td><td>Transcript empty or over 500 characters</td></tr>
+                            <tr><td>EMPTY_MESSAGE, MESSAGE_TOO_LONG</td><td>400</td><td>Chat message empty or over 2000 characters</td></tr>
+                            <tr><td>MISSING_EMAIL, INVALID_EMAIL, EMAIL_TOO_LONG</td><td>400</td><td>Email validation</td></tr>
+                            <tr><td>WEAK_PASSWORD, PASSWORD_TOO_LONG, SAME_PASSWORD</td><td>400</td><td>Password under 8 or over 128 characters, or unchanged</td></tr>
+                            <tr><td>MISSING_DEVICE_ID, DEVICE_NAME_TOO_LONG, MISSING_CODE, MISSING_TOKEN, MISSING_FIELDS, MISSING_PASSWORD, MISSING_CURRENT_PASSWORD</td><td>400</td><td>A required field is absent or too long</td></tr>
+                            <tr><td>RESET_FAILED, VERIFICATION_FAILED, CHANGE_PASSWORD_FAILED, DELETE_FAILED</td><td>400</td><td>Invalid or expired token, or wrong password</td></tr>
+                            <tr><td>NO_EMAIL, ALREADY_VERIFIED</td><td>400</td><td>Resend verification preconditions</td></tr>
+                            <tr><td>MISSING_TRIGGER, MISSING_NAME, MISSING_ACTIONS, TOO_MANY_ACTIONS</td><td>400</td><td>Macro validation (max 3 actions)</td></tr>
+                            <tr><td>UNAUTHORIZED</td><td>401</td><td>Missing, malformed, expired or revoked token</td></tr>
+                            <tr><td>INVALID_CREDENTIALS</td><td>401</td><td>Wrong email or password</td></tr>
+                            <tr><td>MACRO_LIMIT</td><td>403</td><td>More than 10 macros</td></tr>
+                            <tr><td>DEVICE_NOT_FOUND</td><td>404</td><td>Device missing or not owned by the caller</td></tr>
+                            <tr><td>BODY_TOO_LARGE</td><td>413</td><td>Request body over 10 KB</td></tr>
+                            <tr><td>RATE_LIMITED</td><td>429</td><td>Over 60 requests per minute</td></tr>
+                            <tr><td>COMMAND_PARSE_FAILED, SETTINGS_*_FAILED, HISTORY_*_FAILED, SUGGESTIONS_FAILED, MACRO_*_FAILED, REGISTRATION_FAILED, GOOGLE_AUTH_FAILED, FORGOT_PASSWORD_FAILED, LOGOUT_FAILED, UNLINK_FAILED, VERIFICATION_SEND_FAILED, CHAT_FAILED</td><td>500</td><td>Unexpected failure; details in <code>internal_error</code> outside production</td></tr>
+                            <tr><td>GOOGLE_NOT_CONFIGURED</td><td>503</td><td>Google OAuth credentials not set on the server</td></tr>
                         </tbody>
                     </table>
                 </div>
-
                 <a href="../index.html" class="back-link">← Back to docs</a>
+
             </div>
         </div>
     </div>

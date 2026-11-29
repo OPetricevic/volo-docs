@@ -370,6 +370,7 @@
                 <a href="testing.html" class="sidebar-link">Testing</a>
                 <a href="deployment.html" class="sidebar-link">Deployment</a>
                 <a href="observability.html" class="sidebar-link">Observability</a>
+                <a href="operations.html" class="sidebar-link">Operations</a>
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Clients</div>
@@ -387,146 +388,116 @@
                 <div class="topbar-right"><a href="https://github.com/OPetricevic/volo">GitHub ↗</a></div>
             </div>
             <div class="content">
-
                 <div class="eyebrow">Go Backend</div>
                 <h1>API Architecture</h1>
-                <p class="subtitle">Layered design with strict separation of concerns. Each layer has a single responsibility and communicates only with adjacent layers.</p>
-
-                <!-- Section 1: Layered Design -->
+                <p class="subtitle">Layered design with strict separation of concerns: middleware, handlers, services, repositories. Chi router, PostgreSQL, Redis, version 0.1.0.</p>
                 <section>
-                    <div class="sec-head">
-                        <span class="num">01</span>
-                        <h2>Layered Design</h2>
+                    <div class="sec-head"><span class="num">01</span>
+                        <h2>Layered design</h2>
                     </div>
-                    <p class="sec-intro">Every HTTP request flows top-down through four layers. No layer skips another.</p>
-
+                    <p class="sec-intro">Every HTTP request flows top-down through four layers. No layer skips another. Global middleware runs for every route; authentication and rate limiting are attached only to the protected route group.</p>
                     <div class="diagram">
                         <pre class="mermaid">
 graph TD
-    REQ(["📨 HTTP Request"])
-
-    REQ --> MW["🛡️ Middleware<br/><i>RealIP · RequestID · Logger · Recoverer · CORS · Auth · RateLimit</i>"]
-    MW --> H["📋 Handler<br/><i>Decode body · Validate input · Format response</i>"]
-    H --> S["⚙️ Service<br/><i>Business logic · UUID gen · JWT · Password hashing</i>"]
-    S --> R["🗃️ Repository<br/><i>SQL queries only · One method = one query · Error wrapping</i>"]
-
+    REQ(["HTTP request"])
+    REQ --> GMW["Global middleware<br/><i>RealIP, RequestID, Metrics, Sentry, Logger, Recoverer, CORS, ValidateBody (10 KB)</i>"]
+    GMW --> PMW["Protected routes only<br/><i>Auth (JWT + session check), RateLimit (60/min/user)</i>"]
+    PMW --> H["Handler<br/><i>Decode body, validate input, format response</i>"]
+    H --> S["Service<br/><i>Business logic, UUIDs, JWT, password hashing, intent parser</i>"]
+    S --> R["Repository<br/><i>SQL only, one method per query, error wrapping</i>"]
     R --> PG[("PostgreSQL")]
-    R --> Redis[("Redis")]
-                        </pre>
+    S --> Redis[("Redis<br/><i>session cache, rate limit</i>")]
+            </pre>
                     </div>
                 </section>
 
-                <!-- Section 2: Request Flow -->
                 <section>
-                    <div class="sec-head">
-                        <span class="num">02</span>
-                        <h2>Request Flow</h2>
+                    <div class="sec-head"><span class="num">02</span>
+                        <h2>Startup sequence</h2>
+                    </div>
+                    <p class="sec-intro"><code>cmd/server/main.go</code> brings the process up in a fixed order and exits non-zero if a required step fails, so a bad deploy never serves traffic.</p>
+                    <div class="diagram">
+                        <pre class="mermaid">
+graph LR
+    A["Load config<br/><i>VOLO_* env</i>"] --> B["Refuse default JWT secret<br/><i>production only</i>"]
+    B --> C["Sentry init<br/><i>if DSN set</i>"]
+    C --> D["Connect + ping Postgres"]
+    D --> E["Apply migrations<br/><i>VOLO_AUTO_MIGRATE</i>"]
+    E --> F["Start purge job<br/><i>if retention > 0</i>"]
+    F --> G["Connect + ping Redis"]
+    G --> H["Serve :8080"]
+            </pre>
+                    </div>
+                    <p>The purge job is a goroutine that waits one minute, then erases accounts deactivated longer than <code>VOLO_ACCOUNT_RETENTION_DAYS</code> and repeats every 24 hours (see Database). The hybrid intent parser is created with the command service at startup: it loads the ONNX model from <code>VOLO_MODEL_PATH</code> if the binary was built with the <code>onnx</code> tag and the files exist, otherwise the API runs on rules only (see Intent Parser).</p>
+                </section>
+
+                <section>
+                    <div class="sec-head"><span class="num">03</span>
+                        <h2>Request flow</h2>
                     </div>
                     <p class="sec-intro"><code>POST /api/v1/command</code> with <code>{"transcript": "open youtube lofi"}</code></p>
-
                     <div class="diagram">
                         <pre class="mermaid">
 graph LR
-    Client(["🌐 Client"]) -->|"POST /command"| MW["Middleware<br/><i>JWT + rate limit</i>"]
-    MW -->|"user_id"| Handler["Handler<br/><i>Validate body</i>"]
-    Handler -->|"transcript"| Service["Service<br/><i>Parse intent</i>"]
+    Client(["Client"]) -->|"POST /command"| MW["Middleware<br/><i>JWT + rate limit</i>"]
+    MW -->|"user_id"| Handler["Handler<br/><i>Validate transcript</i>"]
+    Handler -->|"transcript"| Service["Service<br/><i>Hybrid parser</i>"]
     Service -->|"INSERT"| Repo["Repository"]
-    Repo -->|"stored"| PG[("PostgreSQL")]
-    Service -->|"200 OK"| Response(["📤 Response<br/><i>action: open-and-play<br/>target: youtube<br/>query: lofi</i>"])
-                        </pre>
+    Repo --> PG[("PostgreSQL")]
+    Service -->|"201 Created"| Response(["Response<br/><i>action, target, query,<br/>confidence, execute.url</i>"])
+            </pre>
                     </div>
                 </section>
 
-                <!-- Section 3: Error Handling -->
                 <section>
-                    <div class="sec-head">
-                        <span class="num">03</span>
-                        <h2>Error Handling</h2>
+                    <div class="sec-head"><span class="num">04</span>
+                        <h2>Error handling</h2>
                     </div>
-                    <p class="sec-intro">Every error is wrapped with its origin location. The full chain is returned in <code>internal_error</code> for debugging.</p>
-
-                    <pre><code><span class="cm">// Repository — wraps with location</span>
-<span class="kw">return</span> fmt.<span class="fn">Errorf</span>(<span class="str">"repository.User.GetByID: %w"</span>, err)
-
-<span class="cm">// Service — adds context</span>
-<span class="kw">return</span> fmt.<span class="fn">Errorf</span>(<span class="str">"service.Auth.RegisterDevice → GetByID: %w"</span>, err)
-
-<span class="cm">// Handler — responds with both friendly + debug</span>
-<span class="fn">respondError</span>(w, <span class="kw">500</span>, <span class="str">"REGISTRATION_FAILED"</span>,
-    <span class="str">"Failed to register device. Please try again."</span>,
-    err.<span class="fn">Error</span>())</code></pre>
-
-                    <p>Response format:</p>
-
-                    <pre><code>{
-  <span class="str">"error"</span>: {
-    <span class="str">"code"</span>: <span class="str">"REGISTRATION_FAILED"</span>,
-    <span class="str">"message"</span>: <span class="str">"Failed to register device. Please try again."</span>,
-    <span class="str">"internal_error"</span>: <span class="str">"service.Auth.RegisterDevice → repository.User.GetByID: no rows"</span>
-  }
-}</code></pre>
+                    <p class="sec-intro">Every error is wrapped with its origin as it travels up. The full chain is returned in <code>internal_error</code> outside production; in production the field is omitted (5xx errors are still logged and sent to Sentry).</p>
+                    <pre><span class="cm">// Repository: wraps with location</span>
+return fmt.Errorf(<span class="str">"repository.User.GetByID: %w"</span>, err)
+<span class="cm">// Service: adds context</span>
+return fmt.Errorf(<span class="str">"service.Auth.RegisterDevice → GetByID: %w"</span>, err)
+<span class="cm">// Handler: friendly message + debug chain</span>
+respondError(w, 500, <span class="str">"REGISTRATION_FAILED"</span>,
+    <span class="str">"Failed to register device. Please try again."</span>, err.Error())</pre>
                 </section>
 
-                <!-- Section 4: Graceful Shutdown -->
                 <section>
-                    <div class="sec-head">
-                        <span class="num">04</span>
-                        <h2>Graceful Shutdown</h2>
+                    <div class="sec-head"><span class="num">05</span>
+                        <h2>Graceful shutdown</h2>
                     </div>
-                    <p class="sec-intro">On SIGTERM, the server drains in-flight requests before closing connections.</p>
-
+                    <p class="sec-intro">On SIGINT or SIGTERM the server stops accepting connections and gives in-flight requests 10 seconds to finish; then deferred cleanup closes the database pool and the Redis client.</p>
                     <div class="diagram">
                         <pre class="mermaid">
 graph LR
-    SIG["🛑 SIGTERM"] --> Stop["Stop accepting<br/>connections"]
-    Stop --> Wait["Wait 10s for<br/>in-flight requests"]
-    Wait --> DB["Close DB pool"]
-    DB --> RD["Close Redis"]
-    RD --> Exit["✅ Exit 0"]
-                        </pre>
+    SIG["SIGTERM"] --> Stop["Stop accepting<br/>connections"]
+    Stop --> Wait["Up to 10 s for<br/>in-flight requests"]
+    Wait --> Close["Close DB pool,<br/>Redis, purge job"]
+    Close --> Exit["Exit 0"]
+            </pre>
                     </div>
+                    <p>Server timeouts: read 10 s, write 60 s (must exceed the 30 s Ollama chat timeout), idle 120 s.</p>
                 </section>
 
-                <!-- Section 5: Key Decisions -->
                 <section>
-                    <div class="sec-head">
-                        <span class="num">05</span>
-                        <h2>Key Design Decisions</h2>
+                    <div class="sec-head"><span class="num">06</span>
+                        <h2>Key design decisions</h2>
                     </div>
                     <p class="sec-intro">Architectural choices that shaped the API. Full rationale in <a href="../decisions.html" style="color:var(--accent);">Architecture Decisions</a>.</p>
-
                     <table>
                         <thead>
-                            <tr>
-                                <th>Decision</th>
-                                <th>Rationale</th>
-                            </tr>
+                            <tr><th>Decision</th><th>Rationale</th></tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td>UUIDs generated in Go, not Postgres</td>
-                                <td>Testable, no pgcrypto dependency</td>
-                            </tr>
-                            <tr>
-                                <td>Passwords in <code>credentials</code> table</td>
-                                <td>Security separation, supports multiple auth methods</td>
-                            </tr>
-                            <tr>
-                                <td>Sessions in DB + cached in Redis</td>
-                                <td>Revocable (DB) + fast validation (Redis)</td>
-                            </tr>
-                            <tr>
-                                <td>Rate limiting via Redis sorted sets</td>
-                                <td>Sliding window, accurate, survives restarts</td>
-                            </tr>
-                            <tr>
-                                <td>Lookup tables with integer IDs</td>
-                                <td>Fast joins, cached in Redis, never deleted</td>
-                            </tr>
-                            <tr>
-                                <td>Soft deletes (<code>deleted_at</code>)</td>
-                                <td>Audit trail, recoverable, no FK violations</td>
-                            </tr>
+                            <tr><td>UUIDs generated in Go, not Postgres</td><td>Testable, no pgcrypto dependency</td></tr>
+                            <tr><td>Passwords in the <code>credentials</code> table</td><td>Security separation, supports multiple auth methods</td></tr>
+                            <tr><td>Sessions in DB + cached in Redis</td><td>Revocable (DB) plus fast validation (Redis); see the known cache gap on the Authentication page</td></tr>
+                            <tr><td>Rate limiting via Redis sorted sets</td><td>Sliding window, survives restarts, fails open if Redis is down</td></tr>
+                            <tr><td>Embedded SQL migrations run at startup</td><td>The OracleHost deploy has no separate migrate step; a tracked, locked runner keeps schema and binary in step</td></tr>
+                            <tr><td>Soft delete first, purge later</td><td>Short grace period for mistakes, then real erasure by a daily job</td></tr>
+                            <tr><td>Hybrid parser behind a build tag</td><td>Default builds and tests use a stub; production images build with <code>-tags onnx</code> and cgo</td></tr>
+                            <tr><td>Host-managed Postgres and Redis</td><td>On OracleHost the API runs in Docker with host networking and connects to the host's native databases</td></tr>
                         </tbody>
                     </table>
                 </section>

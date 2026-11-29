@@ -305,7 +305,7 @@
             <a href="../index.html" class="sidebar-logo">
                 <div class="dot"></div>
                 <span>Volo</span>
-                <span class="ver">docs</span>
+                <span class="ver">v0.1.0</span>
             </a>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Getting Started</div>
@@ -323,6 +323,7 @@
                 <a href="testing.html" class="sidebar-link">Testing</a>
                 <a href="deployment.html" class="sidebar-link">Deployment</a>
                 <a href="observability.html" class="sidebar-link">Observability</a>
+                <a href="operations.html" class="sidebar-link">Operations</a>
             </div>
             <div class="sidebar-section">
                 <div class="sidebar-section-title">Clients</div>
@@ -348,7 +349,7 @@
 
             <div class="content">
                 <h1>Database Schema</h1>
-                <p class="lead">PostgreSQL with lookup tables (integer IDs, cached in Redis) and core tables (UUID PKs generated in Go, soft deletes, full timestamps).</p>
+                <p class="lead">PostgreSQL 16 with three migrations (<code>001</code> to <code>003</code>): two small lookup tables (integer IDs) and core tables (UUID primary keys generated in Go, soft deletes where it matters, full timestamps). The schema is applied by the API itself at startup.</p>
 
                 <div class="section">
                     <div class="section-header">
@@ -364,6 +365,8 @@ erDiagram
     users ||--o{ commands : "executes"
     users ||--o{ patterns : "builds"
     users ||--o{ audit_logs : "generates"
+    users ||--o{ macros : "defines"
+    users ||--o{ tokens : "has"
     sessions }o--|| devices : "from"
 
     users {
@@ -400,6 +403,20 @@ erDiagram
         int frequency
         jsonb hour_weights
     }
+    macros {
+        uuid id PK
+        uuid user_id FK
+        text trigger_phrase
+        jsonb actions
+        bool enabled
+    }
+    tokens {
+        uuid id PK
+        uuid user_id FK
+        text type
+        text token_hash
+        timestamptz expires_at
+    }
                         </pre>
                     </div>
                 </div>
@@ -409,7 +426,7 @@ erDiagram
                         <span class="section-num">02</span>
                         <h2>Lookup Tables</h2>
                     </div>
-                    <p>Small reference tables with integer serial IDs. Never deleted. Cached in Redis on boot — the API reads these from memory, not from Postgres on every request.</p>
+                    <p>Small reference tables with integer serial IDs, created and seeded by migration 001 (5 action types, 12 sites). The current API code does not read them: the intent parser keeps its own site map in Go and nothing caches these tables in Redis. They are kept for future use.</p>
 
                     <h3>action_types</h3>
                     <table>
@@ -483,7 +500,7 @@ erDiagram
                         <span class="section-num">03</span>
                         <h2>Core Tables</h2>
                     </div>
-                    <p>UUID primary keys generated in Go (not Postgres). Soft deletes via <code>deleted_at</code> column. All tables have <code>created_at</code> timestamps.</p>
+                    <p>UUID primary keys generated in Go (not Postgres). <code>users</code>, <code>devices</code> and <code>macros</code> are soft-deleted via <code>deleted_at</code>; account data is later erased for real by the purge job (see Account erasure). Child tables reference <code>users</code> with <code>ON DELETE CASCADE</code>, except <code>audit_logs</code>.</p>
 
                     <h3>users</h3>
                     <table>
@@ -508,7 +525,7 @@ erDiagram
                             <tr>
                                 <td>email</td>
                                 <td>TEXT UNIQUE</td>
-                                <td>Nullable until account upgrade</td>
+                                <td>Nullable (anonymous device users have no email)</td>
                             </tr>
                             <tr>
                                 <td>avatar_url</td>
@@ -521,9 +538,14 @@ erDiagram
                                 <td>Default 'user'</td>
                             </tr>
                             <tr>
+                                <td>email_verified_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>Set by <code>POST /auth/verify-email</code></td>
+                            </tr>
+                            <tr>
                                 <td>settings</td>
-                                <td>JSONB</td>
-                                <td>User preferences</td>
+                                <td>JSONB NOT NULL DEFAULT '{}'</td>
+                                <td>Synced preferences (<code>mic_mode</code>, <code>wake_word</code>, <code>language</code>, <code>theme</code>). Added by migration 003; before that, <code>/settings</code> returned 500 on a fresh database.</td>
                             </tr>
                             <tr>
                                 <td>created_at</td>
@@ -792,6 +814,128 @@ erDiagram
                             </tr>
                         </tbody>
                     </table>
+
+                    <h3>macros</h3>
+                    <p>Added by migration 002.</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>UUID PK</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>user_id</td>
+                                <td>UUID FK to users</td>
+                                <td>ON DELETE CASCADE</td>
+                            </tr>
+                            <tr>
+                                <td>trigger_phrase</td>
+                                <td>TEXT</td>
+                                <td>Stored lowercase. Unique per user: <code>UNIQUE(user_id, trigger_phrase)</code></td>
+                            </tr>
+                            <tr>
+                                <td>name</td>
+                                <td>TEXT</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>actions</td>
+                                <td>JSONB</td>
+                                <td>Array of <code>{type:&quot;navigate&quot;, url}</code>, 1 to 3 on create</td>
+                            </tr>
+                            <tr>
+                                <td>enabled</td>
+                                <td>BOOLEAN</td>
+                                <td>Default true</td>
+                            </tr>
+                            <tr>
+                                <td>created_at / updated_at / deleted_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>Soft delete. Limit of 10 per user is enforced in the repository.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>tokens</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>id</td>
+                                <td>UUID PK</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>user_id</td>
+                                <td>UUID FK to users</td>
+                                <td>ON DELETE CASCADE</td>
+                            </tr>
+                            <tr>
+                                <td>type</td>
+                                <td>TEXT</td>
+                                <td><code>password_reset</code> or <code>email_verify</code> (<code>invite</code> is reserved)</td>
+                            </tr>
+                            <tr>
+                                <td>token_hash</td>
+                                <td>TEXT</td>
+                                <td>SHA-256 of the raw emailed token</td>
+                            </tr>
+                            <tr>
+                                <td>expires_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>1 hour (reset) or 24 hours (verify)</td>
+                            </tr>
+                            <tr>
+                                <td>used_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>NULL until consumed</td>
+                            </tr>
+                            <tr>
+                                <td>created_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>schema_migrations</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>version</td>
+                                <td>TEXT PK</td>
+                                <td>File name, e.g. <code>001_initial.sql</code></td>
+                            </tr>
+                            <tr>
+                                <td>applied_at</td>
+                                <td>TIMESTAMPTZ</td>
+                                <td>Created by the migration runner, not by a migration file</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p><strong>Not used by the code yet:</strong> <code>patterns</code> (the suggestions endpoint computes frequency and recency from <code>commands</code> on the fly) and <code>audit_logs</code> (a repository exists but no handler or service writes to it). Both tables are created, and the purge job handles them if rows ever appear.</p>
                 </div>
 
                 <div class="section">
@@ -838,18 +982,67 @@ erDiagram
                                 <td>user_id, created_at DESC</td>
                                 <td>User audit trail</td>
                             </tr>
+                                                    <tr>
+                                <td>macros</td>
+                                <td>user_id (WHERE NOT deleted)</td>
+                                <td>List a user's macros</td>
+                            </tr>
+                            <tr>
+                                <td>macros</td>
+                                <td>user_id, trigger_phrase (WHERE enabled, NOT deleted)</td>
+                                <td>Match a spoken trigger</td>
+                            </tr>
+                            <tr>
+                                <td>tokens</td>
+                                <td>token_hash (WHERE unused)</td>
+                                <td>Look up a reset or verify token</td>
+                            </tr>
+                            <tr>
+                                <td>tokens</td>
+                                <td>user_id, type, created_at DESC</td>
+                                <td>Per-user rate limit counting</td>
+                            </tr>
+                            <tr>
+                                <td>sessions</td>
+                                <td>expires_at (WHERE NOT revoked)</td>
+                                <td>Expiry scans</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
 
-                <div class="section">
+                                <div class="section">
                     <div class="section-header">
                         <span class="section-num">05</span>
-                        <h2>Migration Strategy</h2>
+                        <h2>Migrations</h2>
                     </div>
-                    <p>Sequential SQL files in <code>migrations/</code>. Run on startup. Idempotent. To add a new migration: create <code>002_description.sql</code> with ALTER/CREATE statements. The API applies them in order on boot.</p>
+                    <p>SQL files live in <code>volo-api/migrations/</code> and are embedded in the binary (<code>go:embed</code>). <code>internal/migrate</code> applies the pending ones when the API starts, unless <code>VOLO_AUTO_MIGRATE=false</code> (default is on; the OracleHost deploy has no separate migrate step).</p>
+                    <ul>
+                        <li>Files are named <code>NNN_description.sql</code> and applied in order; applied versions are recorded in <code>schema_migrations</code>.</li>
+                        <li>Each file runs in its own transaction together with its tracking row, so a failure leaves the database at the previous version. The process then exits non-zero and the deploy health check fails.</li>
+                        <li>A Postgres advisory lock serialises concurrent starts (for example a rolling deploy).</li>
+                        <li>A database built by hand with the old <code>psql</code> workflow (001 and 002 present, nothing tracked) is <em>adopted</em>: those files are recorded, not re-run.</li>
+                        <li>Limitation: statements that cannot run inside a transaction (<code>CREATE INDEX CONCURRENTLY</code>) must not be used.</li>
+                    </ul>
+                    <table>
+                        <thead>
+                            <tr><th>File</th><th>What it does</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>001_initial.sql</code></td><td>Full initial schema plus seed rows for the lookup tables</td></tr>
+                            <tr><td><code>002_macros.sql</code></td><td>Custom voice-command macros</td></tr>
+                            <tr><td><code>003_user_settings.sql</code></td><td><code>users.settings</code> JSONB column (<code>ADD COLUMN IF NOT EXISTS</code>)</td></tr>
+                        </tbody>
+                    </table>
+                    <p>To add one: create the next <code>NNN_description.sql</code> (lowercase, <code>[a-z0-9_]</code>), never edit an applied file, and keep changes backward compatible for one release so a rollback to the previous image still works. The integration tests apply all migrations with the same runner against a real Postgres.</p>
                 </div>
-
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-num">06</span>
+                        <h2>Account erasure</h2>
+                    </div>
+                    <p><code>DELETE /api/v1/auth/account</code> only sets <code>users.deleted_at</code>. A background job (<code>internal/purge</code>) starts one minute after boot and then runs every 24 hours. It permanently deletes users deactivated longer than <code>VOLO_ACCOUNT_RETENTION_DAYS</code> (default 30; <code>0</code> disables it). Credentials, devices, sessions, commands, patterns, tokens and macros go with the user through <code>ON DELETE CASCADE</code>. <code>audit_logs</code> has no cascade, so its rows are first de-identified (<code>user_id</code>, <code>ip_address</code>, <code>user_agent</code> cleared, <code>metadata</code> reset to <code>{}</code>) and kept. Everything happens in one transaction guarded by an advisory lock, so several API instances do not collide and a failure leaves nothing half-erased.</p>
+                </div>
                 <a href="../index.html" class="back-link">← Back to docs</a>
             </div>
         </div>
