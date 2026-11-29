@@ -552,7 +552,7 @@
     <span class="str">"execute"</span>: { <span class="str">"url"</span>: <span class="str">"https://www.youtube.com/results?search_query=lofi+hip+hop"</span>, <span class="str">"auto_play"</span>: true }
   }
 }</pre>
-                    <p>When the ONNX model overrides the rules, the response carries only <code>action</code> and <code>confidence</code>: no <code>target</code>, <code>query</code> or <code>execute</code> (the model predicts the intent, not the entities). <code>suggestions</code> exists in the response model but is never filled.</p>
+                    <p>When the ONNX model decides the intent, <code>target</code>, <code>query</code> and <code>execute</code> are filled in too, by rule-based entity extraction from the transcript (a known site's home or search URL, or a Google search for unknown sites; never an invented domain). For <code>browser-control</code>, <code>query</code> holds the canonical control name (such as <code>back</code>, <code>scroll-down</code> or <code>new-tab</code>) and there is no URL. See the Entity extraction section of Intent Parser. <code>suggestions</code> exists in the response model but is never filled.</p>
                     <div class="endpoint-card">
                         <span class="method get">GET</span>
                         <span class="path">/suggestions</span>
