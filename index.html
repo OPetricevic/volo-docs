@@ -541,7 +541,7 @@ graph TD
     Desktop -.->|"local chat"| Ollama["Ollama<br/><i>Gemma 2B, optional</i>"]
     API["Go API<br/><i>Chi, JWT, hybrid intent parser</i>"]
     API --> PG & Redis
-    API -.-> Model["ONNX intent model<br/><i>fallback classifier</i>"]
+    API -.-> Model["ONNX intent model<br/><i>primary intent classifier</i>"]
     API -.-> Ext3["Sentry, Resend, Google<br/><i>optional, not configured on staging</i>"]
     PG[("PostgreSQL")]
     Redis[("Redis")]
@@ -568,7 +568,7 @@ graph TD
                         <span class="badge">Read before using</span>
                     </div>
                     <ul>
-                        <li><strong>Model quality is modest.</strong> On 100 unseen, hand-written phrasings the rule parser is right 27% of the time, the ONNX model alone 71%, and the deployed hybrid 52%. The browser extension acts on its own local rules, so the server model currently only affects what is recorded. Details on <a class="inline" href="api/intent-parser.html">Intent Parser</a> and <a class="inline" href="model/overview.html">ML Pipeline</a>.</li>
+                        <li><strong>Model quality is modest.</strong> On 100 unseen, hand-written phrasings the rule parser is right 27% of the time, the ONNX model alone 71%, and the deployed hybrid 71% (the model decides the intent; the earlier rules-first policy scored 52%). The browser extension acts on its own local rules, so the server model currently only affects what is recorded. Details on <a class="inline" href="api/intent-parser.html">Intent Parser</a> and <a class="inline" href="model/overview.html">ML Pipeline</a>.</li>
                         <li><strong>No real accounts yet.</strong> Every client is an anonymous device. Email and Google sign-in exist in the API but no client uses them, and Google and email delivery are not configured on staging.</li>
                         <li><strong>Desktop app: no voice input.</strong> "Hey Volo" works in the browser extension only. The desktop chat needs a local Ollama, which has not been tested end to end.</li>
                         <li><strong>Windows installer is unsigned</strong> (no code-signing certificate), and has not been tested on a clean machine.</li>
@@ -620,7 +620,7 @@ graph TD
                             <div class="doc-item-icon"></div>
                             <div class="doc-item-text">
                                 <div class="doc-item-title">Intent Parser</div>
-                                <div class="doc-item-desc">Rules first, ONNX fallback, measured accuracy and known limitation</div>
+                                <div class="doc-item-desc">Model-first hybrid, rules for browser-control, measured accuracy and known limitation</div>
                             </div>
                             <span class="doc-item-arrow">→</span>
                         </a>

@@ -347,25 +347,25 @@
 
             <div class="content">
                 <h1>Intent Parser</h1>
-                <p class="lead">A hybrid parser turns a voice transcript into a structured command: rules first, an ONNX DistilBERT classifier as fallback. The model exists and runs in production images, but its measured quality is modest; the numbers are on this page.</p>
+                <p class="lead">A hybrid parser turns a voice transcript into a structured command: the ONNX DistilBERT model decides the intent, and the rules only win for precise browser-control commands. The model exists and runs in production images, but its measured quality is modest; the numbers are on this page.</p>
                 <div class="section">
                     <div class="section-header">
                         <span class="section-num">01</span>
                         <h2>Hybrid decision flow</h2>
                     </div>
-                    <p>The command service runs the rule-based parser first. If its confidence is at least 0.80 that answer is returned. Otherwise, when an ONNX model is loaded, the model classifies the transcript, and its answer replaces the rules' answer only if the model's confidence is <em>higher</em> than the rules'. If the model is missing, disabled or less confident, the rules' answer is returned even when it is weak.</p>
+                    <p>The command service runs the rule-based parser first. If the rules matched a precise browser-control command (exact phrases such as &quot;go back&quot;, &quot;close tab&quot;, &quot;new tab&quot;, &quot;scroll down&quot;, confidence 0.9 to 0.95), that result is final and the model is not consulted. Otherwise, when an ONNX model is loaded, the <em>model's intent wins regardless of its confidence</em>. If the model and the rules agree on the intent, the rules' extracted site, query and URL are kept and the confidence is the higher of the two. If they disagree, the model's intent is returned without site, query or URL, because the model only predicts the intent. With no model loaded, the rules' answer is returned as before.</p>
                     <div class="mermaid-wrapper">
                         <pre class="mermaid">
 graph TD
     T(["Transcript"]) --> RP["Rule-based parser<br/><i>regex + site map</i>"]
-    RP --> CK{"Confidence at least<br/>0.80?"}
-    CK -->|"yes"| EXEC(["Return rules result<br/><i>action, target, query, URL</i>"])
+    RP --> CK{"Precise browser-control<br/>match (confidence 0.9 or more)?"}
+    CK -->|"yes"| EXEC(["Return rules result<br/><i>final, model not consulted</i>"])
     CK -->|"no"| LD{"Model loaded?"}
     LD -->|"no"| EXEC2(["Return rules result<br/><i>(fallback search, 0.60)</i>"])
-    LD -->|"yes"| ML["DistilBERT ONNX<br/><i>intent + confidence</i>"]
-    ML --> CMP{"Model more confident<br/>than the rules?"}
-    CMP -->|"yes"| MLR(["Return model result<br/><i>action + confidence only</i>"])
-    CMP -->|"no"| EXEC2
+    LD -->|"yes"| ML["DistilBERT ONNX<br/><i>model intent + confidence</i>"]
+    ML --> AGR{"Model and rules<br/>agree on the intent?"}
+    AGR -->|"yes"| KEEP(["Return rules result<br/><i>site, query, URL kept</i>"])
+    AGR -->|"no"| MLR(["Return model intent<br/><i>without site, query or URL</i>"])
                         </pre>
                     </div>
                 </div>
@@ -383,10 +383,11 @@ graph TD
                         <tbody>
                             <tr><td>Rule parser only</td><td>27%</td></tr>
                             <tr><td>ONNX model only</td><td><strong>71%</strong> (search 20/20, browser-control 18/20, navigate 12/20, open-and-play 14/20, open-and-search 7/20)</td></tr>
-                            <tr><td><strong>Deployed hybrid</strong> (rules first, model overrides only if more confident)</td><td><strong>52%</strong></td></tr>
+                            <tr><td>Previous hybrid policy (rules first, model overrides only if more confident)</td><td>52%</td></tr>
+                            <tr><td><strong>Deployed hybrid</strong> (model decides, rules only for browser-control)</td><td><strong>71%</strong> (71/100; search 20/20, browser-control 18/20, open-and-play 14/20, navigate 12/20, open-and-search 7/20)</td></tr>
                         </tbody>
                     </table>
-                    <p><strong>Known limitation.</strong> The hybrid is worse than the model alone, for three reasons: (1) the model is under-confident (a correct &quot;close tab&quot; scores about 0.50), so it rarely beats the rules' default 0.60 and its correct answers are discarded; (2) when the rules claim 0.80 or more they are wrong 10 times out of 18 on this set; (3) a model verdict carries only an intent, with no site or query, so it cannot simply replace the rules. The model was trained on 377 small, templated examples. It is a prototype, not production-grade, and these numbers are the reason. Planned fix: collect real (opt-in) transcripts, retrain with more varied data, add entity extraction for model-decided intents, change the hybrid policy, then re-run the evaluation.</p>
+                    <p><strong>Known limitation.</strong> The model itself is right 71% of the time on unseen phrasing, so the deployed system inherits its mistakes: the remaining errors are mostly open-and-search, navigate and open-and-play phrasings predicted as search. Also, an intent that the model decides carries no site, query or URL, because entity extraction for model-decided intents is not built yet (the rules' entities are kept only when the rules and the model agree on the intent). The model was trained on 377 small, templated examples and is a prototype, not production-grade. The old policy limitation is fixed: the previous rules-first policy scored 52% because the model is under-confident (correct answers often score 0.3 to 0.7) and loose rules such as &quot;open X&quot; claimed 0.9 but were wrong more often than right, so the model's correct answers were discarded. Next steps: more varied training data and retraining, then entity extraction for model-decided intents.</p>
                 </div>
 
                 <div class="section">
